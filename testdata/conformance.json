@@ -1,0 +1,656 @@
+{
+  "description": "Cases the Java and the Go library must answer identically. Read by java/mail-core ConformanceTest and by golang/mail's conformance tests. Add a case here, never in one language only.",
+
+  "languageTags": [
+    { "input": "mk", "expected": "mk" },
+    { "input": "MK", "expected": "mk" },
+    { "input": " mk ", "expected": "mk" },
+    { "input": "en-us", "expected": "en-US" },
+    { "input": "EN-GB", "expected": "en-GB" },
+    { "input": "sr-latn-rs", "expected": "sr-Latn-RS" },
+    { "input": "zh-hant", "expected": "zh-Hant" },
+    { "input": "es-419", "expected": "es-419" },
+    { "input": "und", "expected": "und" },
+    { "input": "EN-us-POSIX", "expected": "en-US-posix" },
+    { "input": "en-Latn-US-1996", "expected": "en-Latn-US-1996" },
+    { "input": "en-US-u-ca-gregory", "expected": "en-US-u-ca-gregory" },
+    { "input": "en-x-a-b", "expected": "en-x-a-b" },
+    { "input": "en-", "expected": null },
+    { "input": "en-US-", "expected": null },
+    { "input": "en-US-junk!", "expected": null },
+    { "input": "mk-MK-", "expected": null },
+    { "input": "en--US", "expected": null },
+    { "input": "de-DE-u", "expected": null },
+    { "input": "en-a-bbb-a-ccc", "expected": null },
+    { "input": "en-US-x-", "expected": null },
+    { "input": "en-US_x", "expected": null },
+    { "input": "x-private", "expected": null },
+    { "input": "i-klingon", "expected": null },
+    { "input": "abcdefghi", "expected": null },
+    { "input": "e1", "expected": null },
+    { "input": "12", "expected": null },
+    { "input": "en-12", "expected": null },
+    { "input": "mk_MK", "expected": null },
+    { "input": "macedonian", "expected": null },
+    { "input": "not a tag", "expected": null },
+    { "input": "m", "expected": null }
+  ],
+
+  "htmlEscape": [
+    { "input": "plain", "expected": "plain" },
+    { "input": "Ана & Петар", "expected": "Ана &amp; Петар" },
+    { "input": "<b>bold</b>", "expected": "&lt;b&gt;bold&lt;/b&gt;" },
+    { "input": "say \"hi\"", "expected": "say &quot;hi&quot;" },
+    { "input": "it's", "expected": "it&#39;s" },
+    { "input": "&lt;", "expected": "&amp;lt;" },
+    { "input": "<a href='x' onclick=\"y\">&</a>", "expected": "&lt;a href=&#39;x&#39; onclick=&quot;y&quot;&gt;&amp;&lt;/a&gt;" }
+  ],
+
+  "jsonString": [
+    { "input": "plain", "expected": "\"plain\"" },
+    { "input": "Добредојде во Acme", "expected": "\"Добредојде во Acme\"" },
+    { "input": "a \"quoted\" word", "expected": "\"a \\\"quoted\\\" word\"" },
+    { "input": "back\\slash", "expected": "\"back\\\\slash\"" },
+    { "input": "line\nbreak\r\ttab", "expected": "\"line\\nbreak\\r\\ttab\"" },
+    { "input": "\b\f", "expected": "\"\\b\\f\"" },
+    { "input": "\u0001\u001f", "expected": "\"\\u0001\\u001f\"" },
+    { "input": "<tag> & 'x' / é €", "expected": "\"<tag> & 'x' / é €\"" }
+  ],
+
+  "render": [
+    {
+      "name": "text only, values verbatim",
+      "template": { "subject": "Hi {{name}}", "body": "Dear {{name}}, you owe {{amount}}" },
+      "variables": { "name": "Ана <b>", "amount": "1.234,56 ден." },
+      "expected": { "subject": "Hi Ана <b>", "body": "Dear Ана <b>, you owe 1.234,56 ден.", "htmlBody": null }
+    },
+    {
+      "name": "html body escapes values and nothing else",
+      "template": { "subject": "S", "body": "Hello {{name}}", "htmlBody": "<p>Hello {{name}}</p>" },
+      "variables": { "name": "Tom & \"Jerry\" <i>'s" },
+      "expected": {
+        "subject": "S",
+        "body": "Hello Tom & \"Jerry\" <i>'s",
+        "htmlBody": "<p>Hello Tom &amp; &quot;Jerry&quot; &lt;i&gt;&#39;s</p>"
+      }
+    },
+    {
+      "name": "substitution is single-pass",
+      "template": { "subject": "S", "body": "{{a}}" },
+      "variables": { "a": "{{b}}", "b": "secret" },
+      "expected": { "subject": "S", "body": "{{b}}", "htmlBody": null }
+    },
+    {
+      "name": "dollar signs and backslashes are data",
+      "template": { "subject": "S", "body": "pay {{p}}" },
+      "variables": { "p": "$1 \\1 ${x}" },
+      "expected": { "subject": "S", "body": "pay $1 \\1 ${x}", "htmlBody": null }
+    },
+    {
+      "name": "unused variables are ignored",
+      "template": { "subject": "S", "body": "B" },
+      "variables": { "unused": "x" },
+      "expected": { "subject": "S", "body": "B", "htmlBody": null }
+    },
+    {
+      "name": "names may hold letters, digits, underscore, dot and hyphen",
+      "template": { "subject": "S", "body": "{{a_b}} {{c.d}} {{e-f}} {{G9}}" },
+      "variables": { "a_b": "1", "c.d": "2", "e-f": "3", "G9": "4" },
+      "expected": { "subject": "S", "body": "1 2 3 4", "htmlBody": null }
+    },
+    {
+      "name": "a space inside the braces is not a placeholder",
+      "template": { "subject": "S", "body": "{{ a }} {a} {{}}" },
+      "variables": { "a": "x" },
+      "expected": { "subject": "S", "body": "{{ a }} {a} {{}}", "htmlBody": null }
+    },
+    {
+      "name": "a placeholder with no variable is refused naming it",
+      "template": { "subject": "S", "body": "Total: {{total}}" },
+      "variables": {},
+      "refusal": { "type": "rendering", "variable": "total" }
+    },
+    {
+      "name": "a value that puts a line break in the subject is refused",
+      "template": { "subject": "Hi {{name}}", "body": "B" },
+      "variables": { "name": "a\r\nBcc: x@evil.example" },
+      "refusal": { "type": "rendering", "variable": null }
+    }
+  ],
+
+  "requiredVariables": [
+    {
+      "template": { "subject": "{{a}} {{b}}", "body": "{{b}} {{c}}", "htmlBody": "<p>{{d}} {{a}}</p>" },
+      "expected": ["a", "b", "c", "d"]
+    },
+    {
+      "template": { "subject": "none", "body": "none" },
+      "expected": []
+    }
+  ],
+
+  "brevo": [
+    {
+      "name": "plain",
+      "config": { "apiKey": "key-1", "senderEmail": "sender@example.com" },
+      "template": { "subject": "Hi", "body": "Body text" },
+      "mail": { "recipient": "to@example.com", "locale": "en", "variables": {} },
+      "expectedBody": "{\"sender\":{\"email\":\"sender@example.com\"},\"to\":[{\"email\":\"to@example.com\"}],\"subject\":\"Hi\",\"textContent\":\"Body text\"}"
+    },
+    {
+      "name": "everything: config sender name and reply-to, html, attachment",
+      "config": { "apiKey": "key-1", "senderEmail": "sender@example.com", "senderName": "Acme Team", "replyTo": "support@example.com" },
+      "template": { "subject": "Добредојде {{name}}", "body": "Здраво {{name}}", "htmlBody": "<p>Здраво {{name}}</p>" },
+      "mail": {
+        "recipient": "to@example.com", "locale": "mk", "variables": { "name": "Ана \"A\" <b>" },
+        "attachments": [ { "filename": "invoice.pdf", "contentType": "application/pdf", "contentBase64": "JVBERi0xLjc=" } ]
+      },
+      "expectedBody": "{\"sender\":{\"email\":\"sender@example.com\",\"name\":\"Acme Team\"},\"to\":[{\"email\":\"to@example.com\"}],\"replyTo\":{\"email\":\"support@example.com\"},\"subject\":\"Добредојде Ана \\\"A\\\" <b>\",\"textContent\":\"Здраво Ана \\\"A\\\" <b>\",\"htmlContent\":\"<p>Здраво Ана &quot;A&quot; &lt;b&gt;</p>\",\"attachment\":[{\"name\":\"invoice.pdf\",\"content\":\"JVBERi0xLjc=\"}]}"
+    },
+    {
+      "name": "the mail's own sender and reply-to replace the configured ones",
+      "config": { "apiKey": "key-1", "senderEmail": "sender@example.com", "senderName": "Acme Team", "replyTo": "support@example.com" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": {
+        "recipient": "to@example.com", "locale": "en", "variables": {},
+        "replyTo": "personal@example.com", "sender": { "email": "org@example.com", "name": "Org d.o.o." }
+      },
+      "expectedBody": "{\"sender\":{\"email\":\"org@example.com\",\"name\":\"Org d.o.o.\"},\"to\":[{\"email\":\"to@example.com\"}],\"replyTo\":{\"email\":\"personal@example.com\"},\"subject\":\"Hi\",\"textContent\":\"Body\"}"
+    },
+    {
+      "name": "a sender without a name drops the configured name",
+      "config": { "apiKey": "key-1", "senderEmail": "sender@example.com", "senderName": "Acme Team" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": { "recipient": "to@example.com", "locale": "en", "variables": {}, "sender": { "email": "org@example.com" } },
+      "expectedBody": "{\"sender\":{\"email\":\"org@example.com\"},\"to\":[{\"email\":\"to@example.com\"}],\"subject\":\"Hi\",\"textContent\":\"Body\"}"
+    },
+    {
+      "name": "two attachments stay in order",
+      "config": { "apiKey": "key-1", "senderEmail": "sender@example.com" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": {
+        "recipient": "to@example.com", "locale": "en", "variables": {},
+        "attachments": [
+          { "filename": "one.pdf", "contentType": "application/pdf", "contentBase64": "AQ==" },
+          { "filename": "два.csv", "contentType": "text/csv", "contentBase64": "Ag==" }
+        ]
+      },
+      "expectedBody": "{\"sender\":{\"email\":\"sender@example.com\"},\"to\":[{\"email\":\"to@example.com\"}],\"subject\":\"Hi\",\"textContent\":\"Body\",\"attachment\":[{\"name\":\"one.pdf\",\"content\":\"AQ==\"},{\"name\":\"два.csv\",\"content\":\"Ag==\"}]}"
+    }
+  ],
+
+  "resend": [
+    {
+      "name": "plain",
+      "config": { "apiKey": "key-1", "senderEmail": "billing@org.example" },
+      "template": { "subject": "Hi", "body": "Body text" },
+      "mail": { "recipient": "to@example.com", "locale": "en", "variables": {} },
+      "expectedBody": "{\"from\":\"billing@org.example\",\"to\":[\"to@example.com\"],\"subject\":\"Hi\",\"text\":\"Body text\"}"
+    },
+    {
+      "name": "everything: name, reply-to, html, attachment",
+      "config": { "apiKey": "key-1", "senderEmail": "billing@org.example", "senderName": "Org d.o.o.", "replyTo": "support@example.com" },
+      "template": { "subject": "Добредојде {{name}}", "body": "Здраво {{name}}", "htmlBody": "<p>Здраво {{name}}</p>" },
+      "mail": {
+        "recipient": "to@example.com", "locale": "mk", "variables": { "name": "Ана \"A\" <b>" },
+        "attachments": [ { "filename": "invoice.pdf", "contentType": "application/pdf", "contentBase64": "JVBERi0xLjc=" } ]
+      },
+      "expectedBody": "{\"from\":\"Org d.o.o. <billing@org.example>\",\"to\":[\"to@example.com\"],\"reply_to\":\"support@example.com\",\"subject\":\"Добредојде Ана \\\"A\\\" <b>\",\"text\":\"Здраво Ана \\\"A\\\" <b>\",\"html\":\"<p>Здраво Ана &quot;A&quot; &lt;b&gt;</p>\",\"attachments\":[{\"filename\":\"invoice.pdf\",\"content\":\"JVBERi0xLjc=\"}]}"
+    },
+    {
+      "name": "a plain display name is not quoted",
+      "config": { "apiKey": "key-1", "senderEmail": "billing@org.example", "senderName": "Acme Team" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": { "recipient": "to@example.com", "locale": "en", "variables": {} },
+      "expectedBody": "{\"from\":\"Acme Team <billing@org.example>\",\"to\":[\"to@example.com\"],\"subject\":\"Hi\",\"text\":\"Body\"}"
+    },
+    {
+      "name": "a display name with a special character is quoted and escaped",
+      "config": { "apiKey": "key-1", "senderEmail": "billing@org.example", "senderName": "Smith, \"Jo\" & Co" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": { "recipient": "to@example.com", "locale": "en", "variables": {} },
+      "expectedBody": "{\"from\":\"\\\"Smith, \\\\\\\"Jo\\\\\\\" & Co\\\" <billing@org.example>\",\"to\":[\"to@example.com\"],\"subject\":\"Hi\",\"text\":\"Body\"}"
+    },
+    {
+      "name": "the mail's own sender and reply-to replace the configured ones",
+      "config": { "apiKey": "key-1", "senderEmail": "billing@org.example", "senderName": "Acme Team", "replyTo": "support@example.com" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": {
+        "recipient": "to@example.com", "locale": "en", "variables": {},
+        "replyTo": "personal@example.com", "sender": { "email": "org@example.com" }
+      },
+      "expectedBody": "{\"from\":\"org@example.com\",\"to\":[\"to@example.com\"],\"reply_to\":\"personal@example.com\",\"subject\":\"Hi\",\"text\":\"Body\"}"
+    }
+  ],
+
+  "timeout": [
+    { "input": "10s", "expectedNanos": 10000000000 },
+    { "input": "500ms", "expectedNanos": 500000000 },
+    { "input": "1h30m", "expectedNanos": 5400000000000 },
+    { "input": "1.5s", "expectedNanos": 1500000000 },
+    { "input": ".5s", "expectedNanos": 500000000 },
+    { "input": "1.s", "expectedNanos": 1000000000 },
+    { "input": "2m", "expectedNanos": 120000000000 },
+    { "input": "100us", "expectedNanos": 100000 },
+    { "input": "100µs", "expectedNanos": 100000 },
+    { "input": "100μs", "expectedNanos": 100000 },
+    { "input": "1ns", "expectedNanos": 1 },
+    { "input": "-1s", "expectedNanos": -1000000000 },
+    { "input": "+2s", "expectedNanos": 2000000000 },
+    { "input": "0", "expectedNanos": 0 },
+    { "input": "0s", "expectedNanos": 0 },
+    { "input": "500", "expectedNanos": 500000000 },
+    { "input": "-5", "expectedNanos": -5000000 },
+    { "input": "+5", "expectedNanos": 5000000 },
+    { "input": "00", "expectedNanos": 0 },
+    { "input": "9223372036854775807ns", "expectedNanos": 9223372036854775807 },
+    { "input": "-9223372036854775808ns", "expectedNanos": -9223372036854775808 },
+    { "input": "PT10S", "refused": true },
+    { "input": "10d", "refused": true },
+    { "input": "10S", "refused": true },
+    { "input": "1 s", "refused": true },
+    { "input": "1h 30m", "refused": true },
+    { "input": "s", "refused": true },
+    { "input": ".", "refused": true },
+    { "input": "0.0", "refused": true },
+    { "input": "1e3s", "refused": true },
+    { "input": "5x", "refused": true },
+    { "input": "9223372036854775808ns", "refused": true },
+    { "input": "9223372036854775808", "refused": true },
+    { "input": "9223372036854", "expectedNanos": 9223372036854000000 },
+    { "input": "-9223372036854", "expectedNanos": -9223372036854000000 },
+    { "input": "9223372036855", "refused": true },
+    { "input": "-9223372036855", "refused": true },
+    { "input": "9223372036854775807", "refused": true },
+    { "input": "abc", "refused": true },
+    { "input": "--5s", "refused": true }
+  ],
+
+  "smtp": [
+    {
+      "name": "plain text, one ASCII line",
+      "config": {
+        "from": "from@example.com"
+      },
+      "template": {
+        "subject": "Hi",
+        "body": "Body text"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "en",
+        "variables": {}
+      },
+      "expectedData": [
+        "From: from@example.com",
+        "To: to@example.com",
+        "Subject: Hi",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: 7bit",
+        "",
+        "Body text",
+        ""
+      ]
+    },
+    {
+      "name": "a configured From with a display name and a reply-to list",
+      "config": {
+        "from": "Acme Team <from@example.com>",
+        "replyTo": "support@example.com, Help Desk <help@example.com>"
+      },
+      "template": {
+        "subject": "Hi {{name}}",
+        "body": "Hello {{name}}\r\nsecond line\nthird line"
+      },
+      "mail": {
+        "recipient": "Ana <to@example.com>",
+        "locale": "en",
+        "variables": {
+          "name": "Ana"
+        }
+      },
+      "expectedData": [
+        "From: \"Acme Team\" <from@example.com>",
+        "To: \"Ana\" <to@example.com>",
+        "Reply-To: support@example.com, \"Help Desk\" <help@example.com>",
+        "Subject: Hi Ana",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: 7bit",
+        "",
+        "Hello Ana",
+        "second line",
+        "third line",
+        ""
+      ]
+    },
+    {
+      "name": "Cyrillic text and html alternative, a Cyrillic sender, a mail reply-to",
+      "config": {
+        "from": "from@example.com",
+        "replyTo": "config@example.com"
+      },
+      "template": {
+        "subject": "Добредојде {{name}}",
+        "body": "Здраво {{name}}\nвторa линија",
+        "htmlBody": "<p>Здраво {{name}}</p>"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "mk",
+        "variables": {
+          "name": "Ана"
+        },
+        "replyTo": "personal@example.com",
+        "sender": {
+          "email": "org@example.com",
+          "name": "Организација"
+        }
+      },
+      "expectedData": [
+        "From: =?UTF-8?b?0J7RgNCz0LDQvdC40LfQsNGG0LjRmNCw?= <org@example.com>",
+        "To: to@example.com",
+        "Reply-To: personal@example.com",
+        "Subject: =?UTF-8?b?0JTQvtCx0YDQtdC00L7RmNC00LUg0JDQvdCw?=",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "Content-Type: multipart/alternative;",
+        " boundary=BOUNDARY-1",
+        "",
+        "--BOUNDARY-1",
+        "Content-Transfer-Encoding: base64",
+        "Content-Type: text/plain; charset=UTF-8",
+        "",
+        "0JfQtNGA0LDQstC+INCQ0L3QsA0K0LLRgtC+0YBhINC70LjQvdC40ZjQsA==",
+        "",
+        "--BOUNDARY-1",
+        "Content-Transfer-Encoding: base64",
+        "Content-Type: text/html; charset=UTF-8",
+        "",
+        "PHA+0JfQtNGA0LDQstC+INCQ0L3QsDwvcD4=",
+        "",
+        "--BOUNDARY-1--",
+        ""
+      ]
+    },
+    {
+      "name": "mostly ASCII with a few non-ASCII characters is quoted-printable",
+      "config": {
+        "from": "from@example.com"
+      },
+      "template": {
+        "subject": "Café menu",
+        "body": "Dear customer,\nyour café order is ready and costs 5 €. Trailing space follows \nand a = sign, and a tab\there.\n"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "en",
+        "variables": {}
+      },
+      "expectedData": [
+        "From: from@example.com",
+        "To: to@example.com",
+        "Subject: =?UTF-8?q?Caf=C3=A9_menu?=",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: quoted-printable",
+        "",
+        "Dear customer,",
+        "your caf=C3=A9 order is ready and costs 5 =E2=82=AC. Trailing space follows=",
+        "=20",
+        "and a =3D sign, and a tab\there.",
+        ""
+      ]
+    },
+    {
+      "name": "a long ASCII subject is folded and a long non-ASCII subject is split into encoded words",
+      "config": {
+        "from": "from@example.com"
+      },
+      "template": {
+        "subject": "A rather long subject line that goes on well beyond seventy-six columns so that it has to be folded onto a second line {{x}}",
+        "body": "B"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "en",
+        "variables": {
+          "x": "end"
+        }
+      },
+      "expectedData": [
+        "From: from@example.com",
+        "To: to@example.com",
+        "Subject: A rather long subject line that goes on well beyond seventy-six",
+        " columns so that it has to be folded onto a second line end",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: 7bit",
+        "",
+        "B",
+        ""
+      ]
+    },
+    {
+      "name": "a long non-ASCII subject is split into encoded words at character boundaries",
+      "config": {
+        "from": "from@example.com"
+      },
+      "template": {
+        "subject": "Многу долг наслов на порака што сигурно не станува во една кодирана реч {{x}}",
+        "body": "B"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "mk",
+        "variables": {
+          "x": "крај"
+        }
+      },
+      "expectedData": [
+        "From: from@example.com",
+        "To: to@example.com",
+        "Subject:",
+        " =?UTF-8?b?0JzQvdC+0LPRgyDQtNC+0LvQsyDQvdCw0YHQu9C+0LIg0L3QsCDQv9C+0YA=?=",
+        " =?UTF-8?b?0LDQutCwINGI0YLQviDRgdC40LPRg9GA0L3QviDQvdC1INGB0YLQsNC90YM=?=",
+        " =?UTF-8?b?0LLQsCDQstC+INC10LTQvdCwINC60L7QtNC40YDQsNC90LAg0YDQtdGHINC6?=",
+        " =?UTF-8?b?0YDQsNGY?=",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: 7bit",
+        "",
+        "B",
+        ""
+      ]
+    },
+    {
+      "name": "two attachments, a name with a space and a quote, a content type with a parameter",
+      "config": {
+        "from": "from@example.com"
+      },
+      "template": {
+        "subject": "Files",
+        "body": "See attached",
+        "htmlBody": "<p>See attached</p>"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "en",
+        "variables": {},
+        "attachments": [
+          {
+            "filename": "my \"report\" 1.txt",
+            "contentType": "text/plain; charset=utf-8",
+            "contentBase64": "aGVsbG8gd29ybGQK"
+          },
+          {
+            "filename": "data.bin",
+            "contentType": "application/octet-stream",
+            "contentBase64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn8="
+          }
+        ]
+      },
+      "expectedData": [
+        "From: from@example.com",
+        "To: to@example.com",
+        "Subject: Files",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "Content-Type: multipart/mixed;",
+        " boundary=BOUNDARY-1",
+        "",
+        "--BOUNDARY-1",
+        "Content-Type: multipart/alternative; boundary=BOUNDARY-2",
+        "",
+        "--BOUNDARY-2",
+        "Content-Transfer-Encoding: 7bit",
+        "Content-Type: text/plain; charset=UTF-8",
+        "",
+        "See attached",
+        "--BOUNDARY-2",
+        "Content-Transfer-Encoding: 7bit",
+        "Content-Type: text/html; charset=UTF-8",
+        "",
+        "<p>See attached</p>",
+        "--BOUNDARY-2--",
+        "",
+        "--BOUNDARY-1",
+        "Content-Disposition: attachment; filename=\"my \\\"report\\\" 1.txt\"",
+        "Content-Transfer-Encoding: base64",
+        "Content-Type: text/plain; charset=utf-8; name=\"my \\\"report\\\" 1.txt\"",
+        "",
+        "aGVsbG8gd29ybGQK",
+        "",
+        "--BOUNDARY-1",
+        "Content-Disposition: attachment; filename=data.bin",
+        "Content-Transfer-Encoding: base64",
+        "Content-Type: application/octet-stream; name=data.bin",
+        "",
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4",
+        "OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3Bx",
+        "cnN0dXZ3eHl6e3x9fn8=",
+        "",
+        "--BOUNDARY-1--",
+        ""
+      ]
+    },
+    {
+      "name": "a sender with a name that needs quoting",
+      "config": {
+        "from": "from@example.com"
+      },
+      "template": {
+        "subject": "Hi",
+        "body": "Body"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "en",
+        "variables": {},
+        "sender": {
+          "email": "org@example.com",
+          "name": "Org, Inc. (EU)"
+        }
+      },
+      "expectedData": [
+        "From: \"Org, Inc. (EU)\" <org@example.com>",
+        "To: to@example.com",
+        "Subject: Hi",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: 7bit",
+        "",
+        "Body",
+        ""
+      ]
+    },
+    {
+      "name": "a long line is base64",
+      "config": {
+        "from": "from@example.com"
+      },
+      "template": {
+        "subject": "Hi",
+        "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ж"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "en",
+        "variables": {}
+      },
+      "expectedData": [
+        "From: from@example.com",
+        "To: to@example.com",
+        "Subject: Hi",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: quoted-printable",
+        "",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=",
+        "xxxxxxxxxxxxxxxxxxxxxxxxx =D0=B6",
+        ""
+      ]
+    },
+    {
+      "name": "a non-ASCII local part is atext, unquoted and unescaped",
+      "config": {
+        "from": "from@example.com"
+      },
+      "template": {
+        "subject": "Hi",
+        "body": "Body"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "en",
+        "variables": {},
+        "sender": {
+          "email": "жан@example.com",
+          "name": "Acme"
+        }
+      },
+      "expectedData": [
+        "From: \"Acme\" <жан@example.com>",
+        "To: to@example.com",
+        "Subject: Hi",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: 7bit",
+        "",
+        "Body",
+        ""
+      ]
+    }
+  ]
+}

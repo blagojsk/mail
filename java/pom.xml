@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
+         child.project.url.inherit.append.path="false">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>net.simonovski</groupId>
+    <artifactId>mail</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>mail</name>
+    <description>A neutral transactional-mail contract for Java, with Brevo, Resend, SMTP, logging and recording
+        implementations.</description>
+    <url>https://github.com/blagojsk/mail</url>
+
+    <licenses>
+        <license>
+            <name>Apache-2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>blagojsk</id>
+            <name>Blagoj Simonovski</name>
+            <url>https://github.com/blagojsk</url>
+        </developer>
+    </developers>
+
+    <!-- The modules inherit url and scm as they are: without the three attributes Maven would append each module's
+         artifactId, naming paths that do not exist. -->
+    <scm child.scm.connection.inherit.append.path="false"
+         child.scm.developerConnection.inherit.append.path="false"
+         child.scm.url.inherit.append.path="false">
+        <connection>scm:git:https://github.com/blagojsk/mail.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/blagojsk/mail.git</developerConnection>
+        <url>https://github.com/blagojsk/mail</url>
+    </scm>
+
+    <!-- Two artifacts, one repository, one version, one release. The split is not organisational:
+         `mail-core` has zero mandatory runtime dependencies and `mail-smtp` has one (jakarta.mail plus
+         an implementation). Merging them would put that dependency on the classpath of every consumer
+         that only ever talks to Brevo, and a consumer who never sends over SMTP should not inherit an
+         SMTP stack, its transitive activation framework, or its CVE feed. Splitting them at the
+         version instead — two release trains — would let a consumer resolve `mail-core:0.3.0` against
+         `mail-smtp:0.1.0` and discover the mismatch as a NoSuchMethodError; both are published from
+         the same commit at the same number precisely so that cannot happen. -->
+    <modules>
+        <module>mail-core</module>
+        <module>mail-smtp</module>
+    </modules>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Consumers need JDK 25 or newer. `release` (not source/target) is what also checks every
+             call against the Java 25 API, so the bytecode version and the API surface cannot disagree.
+             Current language features are in scope here by choice, not by accident. -->
+        <maven.compiler.release>25</maven.compiler.release>
+
+        <!-- Spring is optional everywhere it appears (see mail-core/pom.xml and
+             mail-smtp/pom.xml). This is the version the autoconfiguration is COMPILED against, not
+             one imposed on consumers: Spring Boot brings its own, and the handful of types touched
+             here (@AutoConfiguration, the @ConditionalOn* family, Binder, @ConfigurationProperties)
+             have been stable across 3.x and 4.x. -->
+        <spring-boot.version>4.1.2</spring-boot.version>
+        <jakarta-mail.version>2.1.5</jakarta-mail.version>
+        <angus-mail.version>2.0.5</angus-mail.version>
+
+        <junit.version>6.0.3</junit.version>
+        <assertj.version>3.27.7</assertj.version>
+        <wiremock.version>3.13.2</wiremock.version>
+        <greenmail.version>2.1.13</greenmail.version>
+        <jackson.version>2.21.7</jackson.version>
+        <spotless.version>3.11.0</spotless.version>
+        <google-java-format.version>1.35.0</google-java-format.version>
+        <jacoco.version>0.8.16</jacoco.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- The JUnit BOM, imported rather than versions pinned one artifact at a time, because
+                 a test dependency that brings its OWN JUnit is how the platform ends up misaligned:
+                 GreenMail depends on an older junit-jupiter-api, Maven's nearest-wins mediation can
+                 have it beat ours and junit-platform-commons, and the launcher then refuses to
+                 discover any test at all with "unaligned versions of the junit-platform-engine and
+                 junit-platform-launcher jars". The BOM pins the whole family, jupiter and platform
+                 together, so a future test dependency cannot reintroduce it. -->
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>net.simonovski</groupId>
+                <artifactId>mail-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-autoconfigure</artifactId>
+                <version>${spring-boot.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-test</artifactId>
+                <version>${spring-boot.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.mail</groupId>
+                <artifactId>jakarta.mail-api</artifactId>
+                <version>${jakarta-mail.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.angus</groupId>
+                <artifactId>angus-mail</artifactId>
+                <version>${angus-mail.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.junit.jupiter</groupId>
+                <artifactId>junit-jupiter</artifactId>
+                <version>${junit.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.assertj</groupId>
+                <artifactId>assertj-core</artifactId>
+                <version>${assertj.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.wiremock</groupId>
+                <artifactId>wiremock</artifactId>
+                <version>${wiremock.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.icegreen</groupId>
+                <artifactId>greenmail-junit5</artifactId>
+                <version>${greenmail.version}</version>
+                <scope>test</scope>
+                <exclusions>
+                    <!-- GreenMail bundles the Angus all-in-one jar, which repackages the same
+                         jakarta.mail API and implementation classes this module already declares
+                         properly split (api at compile, angus-mail at runtime). Two copies of the
+                         same packages on one classpath means whichever the loader reaches first
+                         wins, so the SMTP tests could quietly exercise a different mail stack than
+                         the one that ships. Excluded; GreenMail runs on ours. -->
+                    <exclusion>
+                        <groupId>org.eclipse.angus</groupId>
+                        <artifactId>jakarta.mail</artifactId>
+                    </exclusion>
+                    <!-- GreenMail also ships a JUnit 4 rule nothing here uses. Its dependency has no
+                         engine to run under and would only add a second testing API to the
+                         classpath. -->
+                    <exclusion>
+                        <groupId>junit</groupId>
+                        <artifactId>junit</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.16.0</version>
+                    <configuration>
+                        <compilerArgs>
+                            <arg>-Xlint:all,-serial</arg>
+                        </compilerArgs>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.6.1</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-source-plugin</artifactId>
+                    <version>3.4.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-javadoc-plugin</artifactId>
+                    <version>3.12.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>${jacoco.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>com.diffplug.spotless</groupId>
+                    <artifactId>spotless-maven-plugin</artifactId>
+                    <version>${spotless.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <configuration>
+                    <java>
+                        <googleJavaFormat>
+                            <version>${google-java-format.version}</version>
+                        </googleJavaFormat>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals><goal>check</goal></goals>
+                        <phase>validate</phase>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-source-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>attach-sources</id>
+                        <goals><goal>jar-no-fork</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>attach-javadocs</id>
+                        <goals><goal>jar</goal></goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <doclint>none</doclint>
+                    <quiet>true</quiet>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <!-- The release workflow builds with -Prelease: every artifact of the reactor GPG-signed and published to Maven
+         Central through the Central Portal, as one bundle. The gate never activates it, so it needs no key. -->
+    <profiles>
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals><goal>sign</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

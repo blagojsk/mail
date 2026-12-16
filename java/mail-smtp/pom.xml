@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>net.simonovski</groupId>
+        <artifactId>mail</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>mail-smtp</artifactId>
+    <packaging>jar</packaging>
+
+    <name>mail-smtp</name>
+    <description>The SMTP mailer: the one implementation that needs a mail stack, kept in its own
+        artifact.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>net.simonovski</groupId>
+            <artifactId>mail-core</artifactId>
+        </dependency>
+
+        <!-- The reason this module exists. Speaking SMTP by hand is not a few hundred lines of
+             well-scoped JDK code: it is EHLO capability negotiation, STARTTLS, SASL, MIME encoding
+             and header folding, each with its own decades of interoperability quirks. jakarta.mail
+             is the standard answer and Angus is its reference implementation.
+
+             API at compile scope, implementation at runtime scope, deliberately: a consumer already
+             shipping a different jakarta.mail provider excludes `angus-mail` and keeps compiling. -->
+        <dependency>
+            <groupId>jakarta.mail</groupId>
+            <artifactId>jakarta.mail-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.angus</groupId>
+            <artifactId>angus-mail</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Optional here for the same reason as in the core module: this artifact registers its own
+             autoconfiguration, ordered before the core one so SMTP wins when both are configured,
+             and a consumer without Spring never loads the class that names these types. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- A real SMTP server in-process. The alternative — a raw socket fake — would mean writing
+             enough of a server to be believable, and the assertions worth making are about what
+             jakarta.mail actually put on the wire (From, To, Reply-To, Subject encoding, body), which
+             only a real parse can answer. -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.icegreen</groupId>
+            <artifactId>greenmail-junit5</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <testResources>
+            <testResource>
+                <directory>${project.basedir}/../../testdata</directory>
+            </testResource>
+        </testResources>
+        <plugins>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals><goal>prepare-agent</goal></goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals><goal>report</goal></goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals><goal>check</goal></goals>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.90</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.80</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

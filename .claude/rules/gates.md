@@ -1,0 +1,55 @@
+# Gates, branches and releases
+
+## Every check runs locally
+
+- **GitHub runs no quality check.** The only workflow is the release (`release.yml`), on a push to master or a
+  version tag. Tests, linters, type checks and scans run in the one gate command, `./gate.sh`.
+- **The quick part runs on its own** (`./gate.sh --quick`): gofmt, vet, staticcheck, spotless, shellcheck and
+  actionlint, the release-decision tests (`.github/scripts/test-release-tag.sh`), the tests of the gate's own scripts
+  (`scripts/test-*.sh`), and `scripts/check-columns.sh`, which fails a line the branch adds or changes that is over
+  120 characters in a file no formatter owns (a Markdown table row is exempt).
+- **The heavy part** (the Go tests with the coverage floor, `mvn verify` over the whole reactor, govulncheck) runs
+  through `scripts/gate-lock.sh`, which holds one lock per machine (`$HOME/.local/state/gate/gate.lock`;
+  `XDG_STATE_HOME` is not read), so two heavy gates queue instead of starving each other.
+- **`scripts/gate-run.sh <repo> <branch>`** runs a pushed branch's gate in a fresh worktree, refuses one without
+  current master merged in, exits with the gate's own code, and keeps one log per run, with its sha256, in
+  `$HOME/.local/state/gate/gate-logs`.
+- Run long gates in the background, output in `logs/*.log`, and read the exit code. A gate that could not run has
+  failed: report it by name. Never two gate runs in one tree.
+- When a gate or a coverage floor changes, show it failing on a deliberate violation before trusting it to pass.
+- The gate runs on the branch with current master merged in (a merge, never a rebase).
+- New behaviour comes with a test that fails without it. A slow or flaky test is fixed at its cause, never skipped or
+  given a longer timeout.
+
+## Commits and secrets
+
+- No AI attribution anywhere: no `Co-Authored-By` trailer, no generated-by line in a commit, pull request or file.
+- Never commit personal data, a database dump, an `.env` file, a credential or a real certificate. Never print a
+  secret, in a log, a commit or a message.
+- No Dependabot or other bot that opens pull requests; dependencies are bumped by hand, through the gate.
+
+## Branches and pull requests
+
+- Branch from master; every branch has a pull request. Never rebase or force-push.
+- Conventional commits (`feat`, `fix`, `docs`, `ci`, …): they decide the next version. A `!` or a `BREAKING CHANGE`
+  footer on a ci, docs, chore, test, style or build commit bumps nothing.
+- Every pull request gets an independent review before it merges: never by the change's author, each finding
+  validated against the code before it is fixed or rejected, and a confirm round on the fixes.
+- A branch merges into master only on the maintainer's explicit approval for that branch at that commit, after its
+  gate passes and its review is addressed. The merge is the pull request's merge commit.
+- Lines are at most 120 characters in every file no formatter owns. Comments only when necessary: a non-obvious why,
+  an invariant, a workaround.
+
+## Releases
+
+- A merge into master is a release for each language whose commits call for one: `scripts/next-version.sh` versions
+  it from the conventional commits since that language's last tag, and the workflow tags the merge and builds it.
+  Below 1.0.0, a breaking change bumps the minor.
+- The first release of each language is a tag pushed by hand; until a language has a tag, a merge skips it.
+- The build runs no tests: the gate ran before the merge. A failed release is re-run, never re-tagged; a fix is a
+  new version.
+- Every action in a workflow is pinned to a full commit SHA, never a moving tag.
+- All release runs share one concurrency group without cancel-in-progress. GitHub keeps one pending run and replaces
+  it when the next push queues, so a merge whose queued run a later merge replaced ships in that later version. Only
+  a hand-pushed tag whose queued run was replaced, or a merge run replaced by a tag run, needs its run re-run:
+  `release-tag.sh` builds a tag that has no release yet.

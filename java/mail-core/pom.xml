@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>net.simonovski</groupId>
+        <artifactId>mail</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>mail-core</artifactId>
+    <packaging>jar</packaging>
+
+    <name>mail-core</name>
+    <description>The neutral mail contract, the template renderer, and the Brevo, Resend, logging and recording
+        mailers.</description>
+
+    <!-- ZERO mandatory runtime dependencies. The Brevo mailer speaks HTTP over java.net.http and
+         writes its request body with the few dozen lines in `internal.Json` — a fixed-shape,
+         four-field document this library controls end to end, which is not what a JSON library is
+         for. Spring is present but OPTIONAL: `optional` keeps it off every consumer's classpath, and
+         the autoconfiguration class is named only from a Spring Boot registration file, so on a
+         classpath without Spring nothing ever loads it and its absence costs nothing. -->
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <testResources>
+            <testResource>
+                <directory>${project.basedir}/../../testdata</directory>
+            </testResource>
+        </testResources>
+        <plugins>
+            <!-- Strict from day one. The contract, the renderer and the Brevo body writer are pure
+                 logic with no excuse for an unexecuted line, and this library's whole reason to exist
+                 is that its refusals are loud: an untested refusal branch is a silent one. Raising a
+                 floor later is easy; a gate introduced after the fact gets argued down instead of met. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals><goal>prepare-agent</goal></goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals><goal>report</goal></goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals><goal>check</goal></goals>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.90</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.80</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
