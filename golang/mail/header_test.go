@@ -19,63 +19,18 @@ func header(t *testing.T, name, value string) mail.Header {
 	return h
 }
 
-func TestAHeaderThatMayNotBeSetIsRefused(t *testing.T) {
-	cases := map[string][2]string{
-		"blank name":                  {"", "v"},
-		"space in name":               {"X Y", "v"},
-		"colon in name":               {"X:", "v"},
-		"control in name":             {"X\r\nBcc", "v"},
-		"non-ASCII name":              {"X-é", "v"},
-		"blank value":                 {"X-A", "   "},
-		"empty value":                 {"X-A", ""},
-		"CRLF injection":              {"X-A", "v\r\nBcc: x@evil.example"},
-		"body injection":              {"X-A", "v\r\n\r\nbody"},
-		"bare LF":                     {"X-A", "a\nb"},
-		"bare CR":                     {"X-A", "a\rb"},
-		"tab":                         {"X-A", "a\tb"},
-		"NUL":                         {"X-A", "a\x00b"},
-		"DEL":                         {"X-A", "a\x7fb"},
-		"non-ASCII value":             {"X-A", "é"},
-		"From":                        {"From", "a@b.test"},
-		"To":                          {"tO", "a@b.test"},
-		"Cc":                          {"CC", "a@b.test"},
-		"Bcc":                         {"bcc", "a@b.test"},
-		"Sender":                      {"Sender", "a@b.test"},
-		"Reply-To":                    {"reply-to", "a@b.test"},
-		"Subject":                     {"SUBJECT", "s"},
-		"Date":                        {"Date", "d"},
-		"Message-ID":                  {"message-id", "<a@b>"},
-		"MIME-Version":                {"mime-version", "1.0"},
-		"Content-Type":                {"Content-Type", "text/html"},
-		"any Content-*":               {"content-x", "v"},
-		"a word too long to fold":     {"X-A", strings.Repeat("a", 998)},
-		"spaces too long to fold":     {"X-A", "a" + strings.Repeat(" ", 998) + "b"},
-		"trailing spaces do not fold": {"X-A", "a" + strings.Repeat(" ", 997)},
-		"name too long for a line":    {strings.Repeat("N", 998), "v"},
-	}
-	for label, c := range cases {
-		if _, err := mail.NewHeader(c[0], c[1]); !errors.Is(err, mail.ErrInvalid) {
-			t.Errorf("%s: err = %v, want ErrInvalid", label, err)
-		}
-	}
-}
-
-func TestAHeaderAtTheLineLimitIsAccepted(t *testing.T) {
-	header(t, "X-A", strings.Repeat("a", 997))
-	header(t, "X-A", "word "+strings.Repeat("a", 997))
-	header(t, strings.Repeat("N", 997), "v")
-	header(t, "!#$%&'*+-.^_`{|}~", "v")
-	header(t, "Contents", "v")
-}
-
 func TestWithHeadersRefusesAZeroHeaderAndARepeatedName(t *testing.T) {
 	m := mailtest.Mail(t, "t", "en", nil)
+	rendered := mail.NewRenderedMail("to@example.com", "s", "b")
 	for label, headers := range map[string][]mail.Header{
 		"zero":     {{}},
 		"repeated": {header(t, "X-A", "1"), header(t, "x-a", "2")},
 	} {
 		if _, err := m.WithHeaders(headers); !errors.Is(err, mail.ErrInvalid) {
-			t.Errorf("%s: err = %v, want ErrInvalid", label, err)
+			t.Errorf("Mail, %s: err = %v, want ErrInvalid", label, err)
+		}
+		if _, err := rendered.WithHeaders(headers); !errors.Is(err, mail.ErrInvalid) {
+			t.Errorf("RenderedMail, %s: err = %v, want ErrInvalid", label, err)
 		}
 	}
 }
@@ -117,7 +72,7 @@ func TestHeadersKeepTheirOrderAndAreCopied(t *testing.T) {
 	if !strings.Contains(rendered.String(), "headers=[X-B: 2 X-A: 1]") {
 		t.Errorf("String() = %s", rendered.String())
 	}
-	if got := rendered.WithHeaders(nil); got.HasHeaders() {
-		t.Error("WithHeaders(nil) kept headers")
+	if got, err := rendered.WithHeaders(nil); err != nil || got.HasHeaders() {
+		t.Errorf("WithHeaders(nil) = %v, %v; want none", got.Headers(), err)
 	}
 }

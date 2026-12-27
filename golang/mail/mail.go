@@ -111,17 +111,8 @@ func (m Mail) WithSender(sender Sender) Mail {
 // object. It refuses, matching [ErrInvalid], a zero [Header] and a name repeated ignoring case. The
 // list is copied.
 func (m Mail) WithHeaders(headers []Header) (Mail, error) {
-	seen := map[string]bool{}
-	for _, h := range headers {
-		if h.name == "" {
-			return Mail{}, check.Invalid("headers", "a header must not be the zero value; use NewHeader")
-		}
-		// NewHeader admits only ASCII names, so this is exactly ignoring case.
-		lower := strings.ToLower(h.name)
-		if seen[lower] {
-			return Mail{}, check.Invalid("headers", "header %s is repeated", h.name)
-		}
-		seen[lower] = true
+	if err := checkHeaders(headers); err != nil {
+		return Mail{}, err
 	}
 	m.headers = slices.Clone(headers)
 	return m, nil

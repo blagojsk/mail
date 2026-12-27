@@ -69,3 +69,20 @@ func (h Header) Value() string { return h.value }
 
 // String is the unfolded header line.
 func (h Header) String() string { return h.name + ": " + h.value }
+
+// checkHeaders refuses what a list of headers may not hold, whoever built the list.
+func checkHeaders(headers []Header) error {
+	seen := map[string]bool{}
+	for _, h := range headers {
+		if h.name == "" {
+			return check.Invalid("headers", "a header must not be the zero value; use NewHeader")
+		}
+		// NewHeader admits only ASCII names, so this is exactly ignoring case.
+		lower := strings.ToLower(h.name)
+		if seen[lower] {
+			return check.Invalid("headers", "header %s is repeated", h.name)
+		}
+		seen[lower] = true
+	}
+	return nil
+}

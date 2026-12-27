@@ -63,10 +63,14 @@ func (r RenderedMail) WithAttachments(attachments []Attachment) RenderedMail {
 	return r
 }
 
-// WithHeaders returns a copy carrying these extra header fields; the list is copied.
-func (r RenderedMail) WithHeaders(headers []Header) RenderedMail {
+// WithHeaders returns a copy carrying these extra header fields; the list is copied. It refuses what
+// [Mail.WithHeaders] refuses.
+func (r RenderedMail) WithHeaders(headers []Header) (RenderedMail, error) {
+	if err := checkHeaders(headers); err != nil {
+		return RenderedMail{}, err
+	}
 	r.headers = slices.Clone(headers)
-	return r
+	return r, nil
 }
 
 // Headers returns a copy of the mail's extra header fields, in order; empty for none.
