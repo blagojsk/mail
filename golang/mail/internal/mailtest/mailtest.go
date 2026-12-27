@@ -172,6 +172,11 @@ type Conformance struct {
 		ExpectedNanos int64  `json:"expectedNanos"`
 		Refused       bool   `json:"refused"`
 	} `json:"timeout"`
+	Headers []struct {
+		Name    string                         `json:"name"`
+		Fields  []struct{ Name, Value string } `json:"fields"`
+		Refused bool                           `json:"refused"`
+	} `json:"headers"`
 	Brevo  []WireCase `json:"brevo"`
 	Resend []WireCase `json:"resend"`
 	SMTP   []SMTPCase `json:"smtp"`

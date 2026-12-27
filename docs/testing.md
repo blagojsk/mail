@@ -75,7 +75,7 @@ of the module: the `spring` packages are inside the gate, since unreachable code
 
 ### Requirement: Both suites read the same fixtures, and the SMTP wire is asserted
 `testdata/conformance.json` at the repository root SHALL be read by the Go and the Java suites, and SHALL hold the
-language-tag, escape, rendering, Brevo body, Resend body and SMTP DATA vectors. The SMTP DATA SHALL be compared after
+language-tag, escape, rendering, extra-header refusal, Brevo body, Resend body and SMTP DATA vectors. The SMTP DATA SHALL be compared after
 normalising only the Message-ID, the Date and the multipart boundaries; every other byte SHALL be identical. The SMTP
 mailer SHALL be tested against an in-process server that records the exchange, never a live relay.
 

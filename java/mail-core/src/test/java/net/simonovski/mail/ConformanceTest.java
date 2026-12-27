@@ -79,6 +79,10 @@ class ConformanceTest {
     return cases("requiredVariables");
   }
 
+  static Stream<Arguments> headers() {
+    return cases("headers");
+  }
+
   static Stream<Arguments> brevo() {
     return cases("brevo");
   }
@@ -148,6 +152,20 @@ class ConformanceTest {
     c.get("expected").forEach(n -> want.add(n.asText()));
     assertThat(TemplateRenderer.requiredVariables(template(c.get("template"))))
         .containsExactlyElementsOf(want);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("headers")
+  void headers(final String label, final JsonNode c) {
+    final Map<String, String> headers = new LinkedHashMap<>();
+    c.get("fields").forEach(f -> headers.put(f.get("name").asText(), f.get("value").asText()));
+    final Mail mail = Mail.of("recipient@example.com", "en", "template", Map.of());
+    if (c.get("refused").asBoolean()) {
+      assertThatThrownBy(() -> mail.withHeaders(headers))
+          .isInstanceOf(IllegalArgumentException.class);
+    } else {
+      assertThat(mail.withHeaders(headers).headers()).containsExactlyEntriesOf(headers);
+    }
   }
 
   @ParameterizedTest(name = "{0}")

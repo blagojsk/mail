@@ -8,77 +8,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 class ExtraHeadersTest {
 
   private static final Mail PLAIN = Mail.of("to@example.com", "en", "t", Map.of());
-
-  static Stream<Arguments> refused() {
-    return Stream.of(
-        Arguments.of("blank name", "", "v"),
-        Arguments.of("space in name", "X Y", "v"),
-        Arguments.of("colon in name", "X:", "v"),
-        Arguments.of("control in name", "X\r\nBcc", "v"),
-        Arguments.of("non-ASCII name", "X-é", "v"),
-        Arguments.of("blank value", "X-A", "   "),
-        Arguments.of("empty value", "X-A", ""),
-        Arguments.of("CRLF injection", "X-A", "v\r\nBcc: x@evil.example"),
-        Arguments.of("body injection", "X-A", "v\r\n\r\nbody"),
-        Arguments.of("bare LF", "X-A", "a\nb"),
-        Arguments.of("bare CR", "X-A", "a\rb"),
-        Arguments.of("tab", "X-A", "a\tb"),
-        Arguments.of("NUL", "X-A", "a\u0000b"),
-        Arguments.of("DEL", "X-A", "a\u007fb"),
-        Arguments.of("non-ASCII value", "X-A", "é"),
-        Arguments.of("From", "From", "a@b.test"),
-        Arguments.of("To", "tO", "a@b.test"),
-        Arguments.of("Cc", "CC", "a@b.test"),
-        Arguments.of("Bcc", "bcc", "a@b.test"),
-        Arguments.of("Sender", "Sender", "a@b.test"),
-        Arguments.of("Reply-To", "reply-to", "a@b.test"),
-        Arguments.of("Subject", "SUBJECT", "s"),
-        Arguments.of("Date", "Date", "d"),
-        Arguments.of("Message-ID", "message-id", "<a@b>"),
-        Arguments.of("MIME-Version", "mime-version", "1.0"),
-        Arguments.of("Content-Type", "Content-Type", "text/html"),
-        Arguments.of("any Content-*", "content-x", "v"),
-        Arguments.of("a word too long to fold", "X-A", "a".repeat(998)),
-        Arguments.of("spaces too long to fold", "X-A", "a" + " ".repeat(998) + "b"),
-        Arguments.of("trailing spaces do not fold", "X-A", "a" + " ".repeat(997)),
-        Arguments.of("name too long for a line", "N".repeat(998), "v"));
-  }
-
-  @ParameterizedTest(name = "{0}")
-  @MethodSource("refused")
-  void aHeaderThatMayNotBeSetIsRefused(final String label, final String name, final String value) {
-    assertThatThrownBy(() -> PLAIN.withHeaders(Map.of(name, value)))
-        .isInstanceOf(IllegalArgumentException.class);
-  }
-
-  @Test
-  void aHeaderAtTheLineLimitIsAccepted() {
-    for (final Map<String, String> headers :
-        List.of(
-            Map.of("X-A", "a".repeat(997)),
-            Map.of("X-A", "word " + "a".repeat(997)),
-            Map.of("N".repeat(997), "v"),
-            Map.of("!#$%&'*+-.^_`{|}~", "v"),
-            Map.of("Contents", "v"))) {
-      assertThat(PLAIN.withHeaders(headers).headers()).isEqualTo(headers);
-    }
-  }
-
-  @Test
-  void aNameRepeatedIgnoringCaseIsRefused() {
-    assertThatThrownBy(() -> PLAIN.withHeaders(Map.of("X-A", "1", "x-a", "2")))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("repeated");
-  }
 
   @Test
   void aNullMapNameOrValueIsRefused() {

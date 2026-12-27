@@ -110,3 +110,34 @@ func TestConformanceRequiredVariables(t *testing.T) {
 		})
 	}
 }
+
+func TestConformanceHeaders(t *testing.T) {
+	cases := mailtest.LoadConformance(t).Headers
+	if len(cases) == 0 {
+		t.Fatal("the conformance fixture has no header cases")
+	}
+	for _, tc := range cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			var headers []mail.Header
+			var err error
+			for _, field := range tc.Fields {
+				var h mail.Header
+				if h, err = mail.NewHeader(field.Name, field.Value); err != nil {
+					break
+				}
+				headers = append(headers, h)
+			}
+			var m mail.Mail
+			if err == nil {
+				m, err = mailtest.Mail(t, "t", "en", nil).WithHeaders(headers)
+			}
+			if tc.Refused {
+				if !errors.Is(err, mail.ErrInvalid) {
+					t.Errorf("err = %v, want ErrInvalid", err)
+				}
+			} else if err != nil || !slices.Equal(m.Headers(), headers) {
+				t.Errorf("headers = %v, %v; want %v", m.Headers(), err, headers)
+			}
+		})
+	}
+}
