@@ -113,13 +113,13 @@ a release SHALL be typed docs, ci, chore, test, style or build.
 - **AND** `go-smtp` and `go-sasl` (MIT) are required by `go.mod` for the tests alone
 
 ### Requirement: One local gate runs every check for both languages
-`./gate.sh` SHALL run every quality gate for both languages and no workflow SHALL run one: the quick checks first,
-outside the machine's gate lock (`gofmt -l`, `go vet`, `staticcheck`, `./mvnw spotless:check` in `java/`,
-`shellcheck -x -S warning` over every tracked shell script, actionlint, the release-decision test
-`.github/scripts/test-release-tag.sh`, the tests of the gate's own scripts (`scripts/test-*.sh`), then the line-length
-check), then, under the lock,
-`go test -race` with its coverage floor, `./mvnw verify` over the whole Java reactor with the JaCoCo floors, and
-`govulncheck`. `./gate.sh --quick` SHALL stop after the quick checks.
+`./gate.sh` SHALL run every quality gate for both languages and no workflow SHALL run one, apart from GitHub's own
+security checks (code scanning, secret scanning and `dependency-review.yml`): the quick checks first, outside the
+machine's gate lock (`gofmt -l`, `go vet`, `staticcheck`, `./mvnw spotless:check` in `java/`, `shellcheck -x -S warning`
+over every tracked shell script, actionlint, the release-decision test `.github/scripts/test-release-tag.sh`, the tests
+of the gate's own scripts (`scripts/test-*.sh`), then the line-length check), then, under the lock, `go test -race` with
+its coverage floor, `./mvnw verify` over the whole Java reactor with the JaCoCo floors, and `govulncheck`. `./gate.sh
+--quick` SHALL stop after the quick checks.
 
 #### Scenario: An unformatted Java source
 - **WHEN** a Java file is not formatted by google-java-format
