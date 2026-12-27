@@ -360,11 +360,11 @@ sent, ok := mailer.LastTo("customer@example.com")
 // ok; sent.TemplateID() == "subscription-activated", sent.Locale() == "mk"
 // sent.Subject() == "Вашата претплата е активна"; strings.Contains(sent.Body(), "важи до 15.09.2026")
 // html, hasHTML := sent.HTMLBody()
-// sent.Attachments(); sent.Sender()
+// sent.Attachments(); sent.Sender(); sent.Headers()
 ```
 
-Everything a transport would have written is there: both bodies, the files, and the identity the message would have gone
-out under — `Sender()` reports `false` when the transport's own From would have applied.
+Everything a transport would have written is there: both bodies, the files, the extra headers, and the identity the
+message would have gone out under — `Sender()` reports `false` when the transport's own From would have applied.
 
 Asserting on the post-substitution text is the point: a double that kept only template ids passes happily while the
 wording drifts and a required sentence quietly disappears from a template nobody re-read.
