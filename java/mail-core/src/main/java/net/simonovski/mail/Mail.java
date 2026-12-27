@@ -28,6 +28,8 @@ import java.util.Objects;
  * @param attachments files travelling with this message, immutable and empty by default
  * @param sender who this message appears to come from, or {@code null} to send as the transport's
  *     configured From — see {@link Sender}
+ * @param headers extra header fields such as {@code List-Unsubscribe}, immutable, empty by default,
+ *     written in the given map's iteration order (pass a {@link java.util.LinkedHashMap} to fix it)
  */
 public record Mail(
     String recipient,
@@ -36,7 +38,8 @@ public record Mail(
     Map<String, String> variables,
     String replyTo,
     List<Attachment> attachments,
-    Sender sender) {
+    Sender sender,
+    Map<String, String> headers) {
 
   /**
    * Rejects what cannot be a message rather than what merely looks unusual.
@@ -59,6 +62,19 @@ public record Mail(
     replyTo = replyTo == null || replyTo.isBlank() ? null : Addresses.address(replyTo, "replyTo");
     Objects.requireNonNull(attachments, "attachments must not be null (use List.of() for none)");
     attachments = List.copyOf(attachments);
+    headers = ExtraHeaders.copy(headers);
+  }
+
+  /** The shape this record had before extra headers existed, kept so a call site still compiles. */
+  public Mail(
+      final String recipient,
+      final String locale,
+      final String templateId,
+      final Map<String, String> variables,
+      final String replyTo,
+      final List<Attachment> attachments,
+      final Sender sender) {
+    this(recipient, locale, templateId, variables, replyTo, attachments, sender, Map.of());
   }
 
   /**
@@ -71,7 +87,7 @@ public record Mail(
       final String templateId,
       final Map<String, String> variables,
       final String replyTo) {
-    this(recipient, locale, templateId, variables, replyTo, List.of(), null);
+    this(recipient, locale, templateId, variables, replyTo, List.of(), null, Map.of());
   }
 
   /** A mail with no Reply-To of its own; the transport's configured one, if any, applies. */
@@ -80,17 +96,19 @@ public record Mail(
       final String locale,
       final String templateId,
       final Map<String, String> variables) {
-    return new Mail(recipient, locale, templateId, variables, null, List.of(), null);
+    return new Mail(recipient, locale, templateId, variables, null, List.of(), null, Map.of());
   }
 
   /** This message's own Reply-To, which takes precedence over the transport's configured one. */
   public Mail withReplyTo(final String replyTo) {
-    return new Mail(recipient, locale, templateId, variables, replyTo, attachments, sender);
+    return new Mail(
+        recipient, locale, templateId, variables, replyTo, attachments, sender, headers);
   }
 
   /** The files this message carries, replacing any it already had. */
   public Mail withAttachments(final List<Attachment> attachments) {
-    return new Mail(recipient, locale, templateId, variables, replyTo, attachments, sender);
+    return new Mail(
+        recipient, locale, templateId, variables, replyTo, attachments, sender, headers);
   }
 
   /**
@@ -99,7 +117,23 @@ public record Mail(
    * consumer overriding the first rarely means the second.
    */
   public Mail withSender(final Sender sender) {
-    return new Mail(recipient, locale, templateId, variables, replyTo, attachments, sender);
+    return new Mail(
+        recipient, locale, templateId, variables, replyTo, attachments, sender, headers);
+  }
+
+  /**
+   * Extra header fields for this message, replacing any it already had. SMTP writes them as header
+   * lines; Brevo and Resend receive them in their {@code headers} object.
+   *
+   * @throws IllegalArgumentException for a header that may not be set, see {@code docs/contract.md}
+   */
+  public Mail withHeaders(final Map<String, String> headers) {
+    return new Mail(
+        recipient, locale, templateId, variables, replyTo, attachments, sender, headers);
+  }
+
+  public boolean hasHeaders() {
+    return !headers.isEmpty();
   }
 
   public boolean hasReplyTo() {

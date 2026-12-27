@@ -134,6 +134,7 @@ func (m *Mailer) requestBody(rendered mail.RenderedMail) string {
 		jsonw.AppendString(&json, html)
 	}
 	appendAttachments(&json, rendered)
+	appendHeaders(&json, rendered)
 	json.WriteString(`}`)
 	return json.String()
 }
@@ -159,6 +160,23 @@ func appendAttachments(json *strings.Builder, rendered mail.RenderedMail) {
 		json.WriteString(`}`)
 	}
 	json.WriteString(`]`)
+}
+
+// appendHeaders writes the mail's extra header fields as the headers object, in their order.
+func appendHeaders(json *strings.Builder, rendered mail.RenderedMail) {
+	if !rendered.HasHeaders() {
+		return
+	}
+	json.WriteString(`,"headers":`)
+	separator := byte('{')
+	for _, header := range rendered.Headers() {
+		json.WriteByte(separator)
+		separator = ','
+		jsonw.AppendString(json, header.Name())
+		json.WriteByte(':')
+		jsonw.AppendString(json, header.Value())
+	}
+	json.WriteByte('}')
 }
 
 // String describes the mailer by its config, with the API key masked: a mailer is exactly what ends

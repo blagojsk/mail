@@ -27,6 +27,7 @@ type RenderedMail struct {
 	replyTo     string
 	sender      *Sender
 	attachments []Attachment
+	headers     []Header
 }
 
 // NewRenderedMail builds a rendered mail with a text body only. A custom [Mailer] that wants to
@@ -61,6 +62,18 @@ func (r RenderedMail) WithAttachments(attachments []Attachment) RenderedMail {
 	r.attachments = slices.Clone(attachments)
 	return r
 }
+
+// WithHeaders returns a copy carrying these extra header fields; the list is copied.
+func (r RenderedMail) WithHeaders(headers []Header) RenderedMail {
+	r.headers = slices.Clone(headers)
+	return r
+}
+
+// Headers returns a copy of the mail's extra header fields, in order; empty for none.
+func (r RenderedMail) Headers() []Header { return slices.Clone(r.headers) }
+
+// HasHeaders reports whether the mail carries any extra header field.
+func (r RenderedMail) HasHeaders() bool { return len(r.headers) > 0 }
 
 // Recipient is the destination address.
 func (r RenderedMail) Recipient() string { return r.recipient }
@@ -110,6 +123,9 @@ func (r RenderedMail) String() string {
 	fmt.Fprintf(&b, ", replyTo=%s, attachments=%v", r.replyTo, attachmentStrings(r.attachments))
 	if r.sender != nil {
 		fmt.Fprintf(&b, ", sender=%s <%s>", r.sender.name, r.sender.email)
+	}
+	if len(r.headers) > 0 {
+		fmt.Fprintf(&b, ", headers=%v", r.headers)
 	}
 	b.WriteString("]")
 	return b.String()

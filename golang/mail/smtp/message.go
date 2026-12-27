@@ -11,6 +11,7 @@ import (
 	"mime/quotedprintable"
 	"net/mail"
 	"net/textproto"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -86,12 +87,19 @@ func (m *Mailer) build(rendered coremail.RenderedMail, now time.Time) ([]byte, e
 	if err != nil {
 		return nil, err
 	}
-	headers = append(headers, body.headers...)
-
 	var out bytes.Buffer
-	for _, h := range headers {
-		out.WriteString(fold(h.name, h.value))
+	write := func(line string) {
+		out.WriteString(line)
 		out.WriteString("\r\n")
+	}
+	for _, h := range headers {
+		write(fold(h.name, h.value))
+	}
+	for _, h := range rendered.Headers() {
+		write(foldExtra(h.Name(), h.Value()))
+	}
+	for _, h := range body.headers {
+		write(fold(h.name, h.value))
 	}
 	out.WriteString("\r\n")
 	out.Write(body.body)
@@ -362,6 +370,28 @@ func fold(name, value string) string {
 			out.WriteString(word)
 			line += len(word)
 		}
+	}
+	return out.String()
+}
+
+// headerSegment is a run of spaces and the word after it, trailing spaces staying with the last word.
+var headerSegment = regexp.MustCompile(` +[^ ]+(?: +$)?`)
+
+// foldExtra folds a caller's header so that its value arrives byte for byte: a fold only puts a CRLF
+// before spaces already there, and never leaves a line of spaces alone, which fold would for a run of
+// them.
+func foldExtra(name, value string) string {
+	var out strings.Builder
+	out.WriteString(name)
+	out.WriteByte(':')
+	line := out.Len()
+	for _, segment := range headerSegment.FindAllString(" "+value, -1) {
+		if line+len(segment) > foldAt {
+			out.WriteString("\r\n")
+			line = 0
+		}
+		out.WriteString(segment)
+		line += len(segment)
 	}
 	return out.String()
 }

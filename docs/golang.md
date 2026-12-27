@@ -84,6 +84,11 @@ tags, HTML and JSON escaping, rendering, the exact Brevo and Resend request bodi
 - **THEN** the host name is verified, `smtp.WithTLSConfig` supplies a private CA, and authentication is refused for
   those three mechanisms
 
+#### Scenario: Extra headers are a slice
+- **WHEN** a mail is given extra headers
+- **THEN** they are `[]Header`, built by `NewHeader`, where Java takes a `Map<String, String>`, since a Go map has no
+  order; `WithHeaders` refuses a zero `Header` and a repeated name
+
 ### Requirement: SMTP keeps the wire facts of the Java mailer
 `smtp.Mailer` SHALL write `From` as the mail's `Sender` else the config's From, keep the envelope sender as the config's
 From always, and shape the MIME as the `transports` spec says. A non-ASCII subject or display name SHALL travel as an

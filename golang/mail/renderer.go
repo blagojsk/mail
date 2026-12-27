@@ -84,6 +84,7 @@ func (r *TemplateRenderer) Render(mail Mail) (RenderedMail, error) {
 		replyTo:     mail.replyTo,
 		sender:      mail.sender,
 		attachments: slices.Clone(mail.attachments),
+		headers:     slices.Clone(mail.headers),
 	}
 	if template.hasHTML {
 		html, err := substitute(template.htmlBody, mail, "HTML body", htmlesc.Escape)

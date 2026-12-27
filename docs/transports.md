@@ -56,6 +56,21 @@ display name SHALL travel as an RFC 2047 encoded word.
 - **WHEN** a `From` or `Sender` display name contains non-ASCII characters
 - **THEN** it travels as an RFC 2047 encoded word
 
+### Requirement: SMTP writes extra headers byte for byte
+`SmtpMailer` SHALL write a mail's extra headers, in their order, after `MIME-Version` and before the body's
+`Content-*` headers. A value SHALL be written as given, with no encoding. A line longer than 76 characters is folded
+by putting a `CRLF` before spaces the value already has (or before the value, after the colon), never inside a word
+and never leaving a line of spaces only, so unfolding gives back the value byte for byte. A word longer than 76
+stands on a line of its own, which the construction rule keeps within 998.
+
+#### Scenario: The unsubscribe headers
+- **WHEN** a mail carries the two headers of RFC 8058 section 8.2
+- **THEN** the message holds both, `List-Unsubscribe` folded at the space between its two URLs
+
+#### Scenario: A long URL is not broken
+- **WHEN** a header value is one URL longer than 76 characters
+- **THEN** it follows `Name:` on a continuation line, whole
+
 ### Requirement: SMTP body shape follows message content
 The MIME shape SHALL follow what the message has:
 
@@ -86,11 +101,16 @@ The MIME shape SHALL follow what the message has:
 ```json
 {"sender":{"email":"…","name":"…"},"to":[{"email":"…"}],"replyTo":{"email":"…"},
  "subject":"…","textContent":"…","htmlContent":"…",
- "attachment":[{"name":"invoice.pdf","content":"<base64>"}]}
+ "attachment":[{"name":"invoice.pdf","content":"<base64>"}],
+ "headers":{"List-Unsubscribe":"<https://…>"}}
 ```
 
-`name`, `replyTo`, `htmlContent` and `attachment` SHALL be omitted entirely when absent — an empty `htmlContent` is
-an HTML body that renders to nothing, which is a blank mail rather than a plain-text one.
+`name`, `replyTo`, `htmlContent`, `attachment` and `headers` SHALL be omitted entirely when absent — an empty
+`htmlContent` is an HTML body that renders to nothing, which is a blank mail rather than a plain-text one.
+
+`headers` is the object Brevo documents for custom headers, holding the mail's extra headers in order with their
+names as given. Brevo documents that it converts a name to Title-Case (`X-ID` arrives as `X-Id`) and that standard
+email headers are not supported there.
 
 #### Scenario: Default base URI
 - **WHEN** `BrevoConfig` sets no `base-url`
@@ -99,7 +119,7 @@ an HTML body that renders to nothing, which is a blank mail rather than a plain-
 #### Scenario: Body keys are written in order
 - **WHEN** `BrevoApiMailer` writes the request body
 - **THEN** the keys appear in this order: `sender`, `to`, `replyTo`, `subject`, `textContent`, `htmlContent`,
-  `attachment`
+  `attachment`, `headers`
 
 #### Scenario: htmlContent is omitted, not written empty, when absent
 - **WHEN** a `Mail` has no HTML body
@@ -113,11 +133,13 @@ order:
 ```json
 {"from":"Org d.o.o. <billing@org.example>","to":["…"],"reply_to":"…",
  "subject":"…","text":"…","html":"…",
- "attachments":[{"filename":"invoice.pdf","content":"<base64>"}]}
+ "attachments":[{"filename":"invoice.pdf","content":"<base64>"}],
+ "headers":{"List-Unsubscribe":"<https://…>"}}
 ```
 
 `from` SHALL be the bare address without a display name, and an RFC 5322 `name-addr` with one — the name quoted
-when it contains a special character. `reply_to`, `html` and `attachments` SHALL be omitted when absent.
+when it contains a special character. `reply_to`, `html`, `attachments` and `headers` SHALL be omitted when absent.
+`headers` is the object Resend documents for custom headers, holding the mail's extra headers in order.
 
 #### Scenario: Default base URI
 - **WHEN** `ResendConfig` sets no `base-url`
@@ -132,8 +154,8 @@ when it contains a special character. `reply_to`, `html` and `attachments` SHALL
 - **THEN** `from` is written as an RFC 5322 `name-addr` with the name quoted
 
 #### Scenario: reply_to, html and attachments are omitted when absent
-- **WHEN** a `Mail` carries no reply-to, no HTML body, or no attachments
-- **THEN** the corresponding key (`reply_to`, `html`, `attachments`) is omitted from the request body
+- **WHEN** a `Mail` carries no reply-to, no HTML body, no attachments, or no extra headers
+- **THEN** the corresponding key (`reply_to`, `html`, `attachments`, `headers`) is omitted from the request body
 
 ### Requirement: Both API mailers share JSON writing, error mapping, and attachment media-type derivation
 The request body SHALL be written with `internal.Json`, so neither artifact carries a JSON dependency. Anything
@@ -161,19 +183,21 @@ throwing. Both providers SHALL derive an attachment's media type from the filena
 
 ### Requirement: LoggingMailer renders and logs at WARNING, sending nothing
 `LoggingMailer` SHALL render the mail and log the text body at `WARNING` through `System.Logger`, sending nothing.
-It is what an application with no mail configuration gets, so it still boots.
+It is what an application with no mail configuration gets, so it still boots. It logs no attachment, sender or extra
+header.
 
 #### Scenario: LoggingMailer sends nothing and logs the rendered text body
 - **WHEN** `LoggingMailer.send` is called
 - **THEN** it renders the mail, logs the text body at `WARNING`, and sends nothing over any network
 
 ### Requirement: RecordingMailer renders and keeps every message in memory
-`RecordingMailer` SHALL render and keep every message in memory — subject, both bodies, attachments and sender — so
-a consumer's suite asserts on the text a recipient would read. `failWith` SHALL make subsequent sends throw.
+`RecordingMailer` SHALL render and keep every message in memory — subject, both bodies, attachments, sender and
+extra headers — so a consumer's suite asserts on the text a recipient would read. `failWith` SHALL make subsequent
+sends throw.
 
 #### Scenario: RecordingMailer captures the rendered fields
 - **WHEN** `RecordingMailer.send` is called
-- **THEN** the subject, both bodies, attachments and sender it rendered are kept in memory and retrievable
+- **THEN** the subject, both bodies, attachments, sender and headers it rendered are kept in memory and retrievable
 
 #### Scenario: failWith makes subsequent sends throw
 - **WHEN** `failWith` has been called on a `RecordingMailer`

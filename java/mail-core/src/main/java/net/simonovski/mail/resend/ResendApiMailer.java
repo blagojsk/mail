@@ -7,6 +7,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Map;
 import java.util.Objects;
 import net.simonovski.mail.Attachment;
 import net.simonovski.mail.Mail;
@@ -171,6 +172,7 @@ public final class ResendApiMailer implements Mailer {
       Json.appendString(json, rendered.htmlBody());
     }
     appendAttachments(json, rendered);
+    appendHeaders(json, rendered);
     json.append("}");
     return json.toString();
   }
@@ -236,6 +238,22 @@ public final class ResendApiMailer implements Mailer {
       json.append("}");
     }
     json.append("]");
+  }
+
+  private static void appendHeaders(final StringBuilder json, final RenderedMail rendered) {
+    if (!rendered.hasHeaders()) {
+      return;
+    }
+    json.append(",\"headers\":");
+    char separator = '{';
+    for (final Map.Entry<String, String> header : rendered.headers().entrySet()) {
+      json.append(separator);
+      separator = ',';
+      Json.appendString(json, header.getKey());
+      json.append(':');
+      Json.appendString(json, header.getValue());
+    }
+    json.append('}');
   }
 
   private static String truncate(final String body) {

@@ -50,6 +50,9 @@ func (r RecordedMail) HasHTMLBody() bool { return r.rendered.hasHTML }
 // Attachments returns the files this mail carried, in order; empty for none.
 func (r RecordedMail) Attachments() []Attachment { return r.rendered.Attachments() }
 
+// Headers returns the extra header fields this mail carried, in order; empty for none.
+func (r RecordedMail) Headers() []Header { return r.rendered.Headers() }
+
 // Sender is the mail's own sender identity; ok is false when the transport's From applied.
 func (r RecordedMail) Sender() (sender Sender, ok bool) { return r.rendered.Sender() }
 

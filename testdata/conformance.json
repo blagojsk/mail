@@ -176,6 +176,19 @@
         ]
       },
       "expectedBody": "{\"sender\":{\"email\":\"sender@example.com\"},\"to\":[{\"email\":\"to@example.com\"}],\"subject\":\"Hi\",\"textContent\":\"Body\",\"attachment\":[{\"name\":\"one.pdf\",\"content\":\"AQ==\"},{\"name\":\"два.csv\",\"content\":\"Ag==\"}]}"
+    },
+    {
+      "name": "the RFC 2369 and RFC 8058 unsubscribe headers",
+      "config": { "apiKey": "key-1", "senderEmail": "sender@example.com" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": {
+        "recipient": "to@example.com", "locale": "en", "variables": {},
+        "headers": [
+          { "name": "List-Unsubscribe", "value": "<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>" },
+          { "name": "List-Unsubscribe-Post", "value": "List-Unsubscribe=One-Click" }
+        ]
+      },
+      "expectedBody": "{\"sender\":{\"email\":\"sender@example.com\"},\"to\":[{\"email\":\"to@example.com\"}],\"subject\":\"Hi\",\"textContent\":\"Body\",\"headers\":{\"List-Unsubscribe\":\"<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>\",\"List-Unsubscribe-Post\":\"List-Unsubscribe=One-Click\"}}"
     }
   ],
 
@@ -220,6 +233,19 @@
         "replyTo": "personal@example.com", "sender": { "email": "org@example.com" }
       },
       "expectedBody": "{\"from\":\"org@example.com\",\"to\":[\"to@example.com\"],\"reply_to\":\"personal@example.com\",\"subject\":\"Hi\",\"text\":\"Body\"}"
+    },
+    {
+      "name": "the RFC 2369 and RFC 8058 unsubscribe headers",
+      "config": { "apiKey": "key-1", "senderEmail": "billing@org.example" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": {
+        "recipient": "to@example.com", "locale": "en", "variables": {},
+        "headers": [
+          { "name": "List-Unsubscribe", "value": "<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>" },
+          { "name": "List-Unsubscribe-Post", "value": "List-Unsubscribe=One-Click" }
+        ]
+      },
+      "expectedBody": "{\"from\":\"billing@org.example\",\"to\":[\"to@example.com\"],\"subject\":\"Hi\",\"text\":\"Body\",\"headers\":{\"List-Unsubscribe\":\"<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>\",\"List-Unsubscribe-Post\":\"List-Unsubscribe=One-Click\"}}"
     }
   ],
 
@@ -645,6 +671,41 @@
         "Message-ID: <MESSAGE-ID@example.com>",
         "Date: DATE",
         "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: 7bit",
+        "",
+        "Body",
+        ""
+      ]
+    },
+    {
+      "name": "the RFC 2369 and RFC 8058 unsubscribe headers",
+      "config": {
+        "from": "from@example.com"
+      },
+      "template": {
+        "subject": "Hi",
+        "body": "Body"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "en",
+        "variables": {},
+        "headers": [
+          { "name": "List-Unsubscribe", "value": "<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>" },
+          { "name": "List-Unsubscribe-Post", "value": "List-Unsubscribe=One-Click" }
+        ]
+      },
+      "expectedData": [
+        "From: from@example.com",
+        "To: to@example.com",
+        "Subject: Hi",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "List-Unsubscribe: <mailto:listrequest@example.com?subject=unsubscribe>,",
+        " <https://example.com/unsubscribe.html?opaque=123456789>",
+        "List-Unsubscribe-Post: List-Unsubscribe=One-Click",
         "Content-Type: text/plain; charset=UTF-8",
         "Content-Transfer-Encoding: 7bit",
         "",

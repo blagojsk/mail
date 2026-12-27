@@ -37,12 +37,12 @@ The contract SHALL consist of these types:
 | Type | Is |
 |---|---|
 | `Mailer` | one method, `send(Mail)`. Every implementation is thread-safe, renders before it touches a network, and throws rather than swallowing |
-| `Mail` | recipient, locale, templateId, variables, optional replyTo, attachments (empty by default), optional sender |
+| `Mail` | recipient, locale, templateId, variables, optional replyTo, attachments (empty by default), optional sender, extra headers (empty by default) |
 | `Sender` | an address and an optional display name — the identity ONE message is sent as |
 | `Attachment` | filename, contentType, bytes. Value equality includes the bytes; the content is copied in and out; `toString` gives the size and never the content |
 | `MailTemplate` | subject, body, optional htmlBody, held by the consumer's catalogue |
 | `TemplateCatalog` | `resolve(templateId, locale)` to an `Optional<MailTemplate>`; the one interface a consumer implements |
-| `RenderedMail` | what a transport writes: recipient, subject, body, htmlBody, replyTo, sender, attachments |
+| `RenderedMail` | what a transport writes: recipient, subject, body, htmlBody, replyTo, sender, attachments, headers |
 | `RecordedMail` | one `RecordingMailer` capture: the `Mail` and the `RenderedMail` it became |
 | `MailException` | unchecked, with `TemplateNotFoundException`, `TemplateRenderingException` and `MailTransportException` (carrying an HTTP `statusCode()` when there was one) |
 
@@ -98,3 +98,39 @@ Those characters end a header over SMTP, so an address carrying one injects arbi
 - **WHEN** `Mail` is constructed with a recipient address containing `CR` or `LF`
 - **THEN** construction is refused
 - **AND** every transport inherits the refusal, since the check runs once at construction
+
+### Requirement: A Mail may carry extra headers, in the caller's order
+`Mail` SHALL carry an ordered map of extra header fields, empty by default, such as `List-Unsubscribe` (RFC 2369) and
+`List-Unsubscribe-Post` (RFC 8058). The library SHALL pass them through without reading them: it keeps no list and
+handles no unsubscribe request. In Java it is a `Map<String, String>` iterated in the given map's order; in Go it is a
+slice of `Header`, built by `NewHeader`.
+
+#### Scenario: Headers keep their order and are copied
+- **WHEN** a `Mail` is given headers and the caller then changes its own map or slice
+- **THEN** the `Mail` holds what it was given, in that order
+
+#### Scenario: A mail without headers is unchanged
+- **WHEN** a `Mail` carries no headers
+- **THEN** every transport writes exactly what it wrote before headers existed
+
+### Requirement: A header that may not be set is refused at construction
+Construction SHALL refuse, as `IllegalArgumentException` in Java and `ErrInvalid` in Go: a name that is not an
+RFC 5322 field name (printable US-ASCII, no colon, no space); a name repeated ignoring case; `From`, `To`, `Cc`,
+`Bcc`, `Sender`, `Reply-To`, `Subject`, `Date`, `Message-ID`, `MIME-Version` or any `Content-*`, ignoring case; a
+value that is blank or holds anything but printable US-ASCII, so no `CR`, `LF`, tab or other control character; and
+a header that cannot be folded at its own spaces into lines of at most 998 characters (RFC 5322 section 2.1.1): a
+name of 998 characters or more, or a run of spaces and the word after it longer than 998, the space after the colon
+counted and trailing spaces belonging to the last word. The refusal SHALL NOT quote a value. The rule is the same
+for every transport, whether or not it folds.
+
+#### Scenario: A value carrying CR or LF is refused
+- **WHEN** a header value holds `CR` or `LF`
+- **THEN** construction is refused, so nothing can inject a header or a body
+
+#### Scenario: A header the library writes is refused
+- **WHEN** a header is named `Subject`, `bcc` or `Content-Type`
+- **THEN** construction is refused
+
+#### Scenario: A word too long for a line is refused rather than broken
+- **WHEN** a value holds a word of 998 characters
+- **THEN** construction is refused

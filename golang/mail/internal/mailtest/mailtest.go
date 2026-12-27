@@ -106,6 +106,24 @@ func Sender(t testing.TB, email, name string) mail.Sender {
 	return s
 }
 
+// WithHeaders applies the headers, given as name/value pairs, or fails the test.
+func WithHeaders(t testing.TB, m mail.Mail, pairs []struct{ Name, Value string }) mail.Mail {
+	t.Helper()
+	headers := make([]mail.Header, 0, len(pairs))
+	for _, p := range pairs {
+		h, err := mail.NewHeader(p.Name, p.Value)
+		if err != nil {
+			t.Fatalf("NewHeader: %v", err)
+		}
+		headers = append(headers, h)
+	}
+	out, err := m.WithHeaders(headers)
+	if err != nil {
+		t.Fatalf("WithHeaders: %v", err)
+	}
+	return out
+}
+
 // Attachment builds an attachment or fails the test.
 func Attachment(t testing.TB, filename, contentType string, content []byte) mail.Attachment {
 	t.Helper()
@@ -187,6 +205,7 @@ type WireMail struct {
 		ContentType   string `json:"contentType"`
 		ContentBase64 string `json:"contentBase64"`
 	} `json:"attachments"`
+	Headers []struct{ Name, Value string } `json:"headers"`
 }
 
 // SMTPCase is one DATA payload the SMTP mailer must write, as lines with the Message-ID, the Date and the

@@ -54,6 +54,11 @@ public record RecordedMail(Mail mail, RenderedMail rendered) {
     return rendered.attachments();
   }
 
+  /** The extra header fields this mail carried, in order; empty for none. */
+  public Map<String, String> headers() {
+    return rendered.headers();
+  }
+
   /** The mail's own sender identity, or {@code null} when the transport's From applied. */
   public Sender sender() {
     return rendered.sender();

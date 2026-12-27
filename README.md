@@ -245,6 +245,31 @@ separate decisions.
 Whether a relay will accept a given From is the relay's decision, and SPF, DKIM and DMARC for the domains you send as are
 yours to arrange. This library writes what it was given.
 
+## Extra headers
+
+A `Mail` may carry header fields of your own, in order, such as the pair a newsletter needs for one-click
+unsubscribe (RFC 2369, RFC 8058):
+
+```go
+unsubscribe, err := mail.NewHeader("List-Unsubscribe", "<"+url+">")
+if err != nil {
+    return err
+}
+oneClick, _ := mail.NewHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click")
+msg, err = msg.WithHeaders([]mail.Header{unsubscribe, oneClick})
+```
+
+In Java it is `mail.withHeaders(map)`; pass a `LinkedHashMap` to fix the order. The library only passes them
+through: the list, the unsubscribe endpoint and the DKIM signature covering these headers are yours and your
+relay's. A name the library writes itself, anything but printable US-ASCII, and a value that cannot be folded into
+998-character lines are refused; [`docs/contract.md`](docs/contract.md) has the rule.
+
+| Transport | Shape |
+|---|---|
+| SMTP | header lines, folded only at spaces the value already has, so a URL arrives whole |
+| Brevo | the `headers` object; Brevo converts names to Title-Case and may add unsubscribe headers of its own |
+| Resend | the `headers` object |
+
 ## Rendering, and why it is strict
 
 Placeholders are `{{name}}` — exactly that, no spaces inside the braces. Substitution is single-pass, so a variable whose
