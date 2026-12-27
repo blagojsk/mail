@@ -51,9 +51,10 @@ A constructor that refuses its input SHALL return an error matching `mail.ErrInv
 
 ### Requirement: The Go module behaves as the Java library does, except where recorded
 The Go module SHALL answer identically to the Java library for the vectors in `testdata/conformance.json` (language
-tags, HTML and JSON escaping, rendering, extra-header refusals, the exact Brevo and Resend request bodies) and carry over the `contract`,
-`rendering` and `transports` requirements, except where the scenarios below record a difference. `Send` SHALL take a
-`context.Context`, and a cancelled one SHALL surface as a `*TransportError` wrapping the context error.
+tags, HTML and JSON escaping, rendering, extra-header refusals, the exact Brevo and Resend request bodies) and carry
+over the `contract`, `rendering` and `transports` requirements, except where the scenarios below record a difference.
+`Send` SHALL take a `context.Context`, and a cancelled one SHALL surface as a `*TransportError` wrapping the context
+error.
 
 #### Scenario: The shared vectors are answered the same
 - **WHEN** the conformance vectors are run
