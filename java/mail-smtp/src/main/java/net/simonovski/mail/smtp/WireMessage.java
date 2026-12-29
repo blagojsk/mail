@@ -13,6 +13,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.simonovski.mail.Attachment;
 import net.simonovski.mail.RenderedMail;
 import net.simonovski.mail.Sender;
@@ -32,6 +34,7 @@ final class WireMessage {
   private static final DateTimeFormatter DATE =
       DateTimeFormatter.ofPattern("EEE, dd MMM yyyy HH:mm:ss Z", Locale.ENGLISH);
   private static final SecureRandom RANDOM = new SecureRandom();
+  private static final Pattern SEGMENT = Pattern.compile(" +[^ ]+(?: +$)?");
 
   private WireMessage() {}
 
@@ -63,6 +66,7 @@ final class WireMessage {
     for (final String[] h : headers) {
       write(out, fold(h[0], h[1]) + "\r\n");
     }
+    rendered.headers().forEach((name, value) -> write(out, foldExtra(name, value) + "\r\n"));
     body.headers().forEach(h -> write(out, fold(h[0], h[1]) + "\r\n"));
     write(out, "\r\n");
     out.writeBytes(body.body());
@@ -495,6 +499,24 @@ final class WireMessage {
       // the unparseable From fails the whole build elsewhere; the id only needs a domain
     }
     return "<" + HexFormat.of().formatHex(random) + "@" + domain + ">";
+  }
+
+  // A caller's value arrives byte for byte: a fold only puts a CRLF before spaces already there,
+  // and never leaves a line of spaces alone, which fold() would for a run of them.
+  private static String foldExtra(final String name, final String value) {
+    final StringBuilder out = new StringBuilder(name).append(':');
+    int line = out.length();
+    final Matcher segments = SEGMENT.matcher(" " + value);
+    while (segments.find()) {
+      final String segment = segments.group();
+      if (line + segment.length() > FOLD_AT) {
+        out.append("\r\n");
+        line = 0;
+      }
+      out.append(segment);
+      line += segment.length();
+    }
+    return out.toString();
   }
 
   private static void write(final ByteArrayOutputStream out, final String text) {

@@ -39,7 +39,7 @@ class ConformanceTest {
   @RegisterExtension
   private final WireMockExtension server =
       WireMockExtension.newInstance()
-          .options(WireMockConfiguration.options().dynamicPort())
+          .options(WireMockConfiguration.options().dynamicPort().bindAddress("127.0.0.1"))
           .build();
 
   private static JsonNode load() {
@@ -77,6 +77,10 @@ class ConformanceTest {
 
   static Stream<Arguments> requiredVariables() {
     return cases("requiredVariables");
+  }
+
+  static Stream<Arguments> headers() {
+    return cases("headers");
   }
 
   static Stream<Arguments> brevo() {
@@ -151,6 +155,20 @@ class ConformanceTest {
   }
 
   @ParameterizedTest(name = "{0}")
+  @MethodSource("headers")
+  void headers(final String label, final JsonNode c) {
+    final Map<String, String> headers = new LinkedHashMap<>();
+    c.get("fields").forEach(f -> headers.put(f.get("name").asText(), f.get("value").asText()));
+    final Mail mail = Mail.of("recipient@example.com", "en", "template", Map.of());
+    if (c.get("refused").asBoolean()) {
+      assertThatThrownBy(() -> mail.withHeaders(headers))
+          .isInstanceOf(IllegalArgumentException.class);
+    } else {
+      assertThat(mail.withHeaders(headers).headers()).containsExactlyEntriesOf(headers);
+    }
+  }
+
+  @ParameterizedTest(name = "{0}")
   @MethodSource("brevo")
   void brevo(final String name, final JsonNode c) {
     server.stubFor(post(urlPathEqualTo("/v3/smtp/email")).willReturn(aResponse().withStatus(201)));
@@ -216,6 +234,11 @@ class ConformanceTest {
                           a.get("contentType").asText(),
                           Base64.getDecoder().decode(a.get("contentBase64").asText()))));
       mail = mail.withAttachments(attachments);
+    }
+    if (m.has("headers")) {
+      final Map<String, String> headers = new LinkedHashMap<>();
+      m.get("headers").forEach(h -> headers.put(h.get("name").asText(), h.get("value").asText()));
+      mail = mail.withHeaders(headers);
     }
     return mail;
   }

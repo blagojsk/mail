@@ -111,6 +111,11 @@ class SmtpConformanceTest {
                             Base64.getDecoder().decode(a.get("contentBase64").asText()))));
         mail = mail.withAttachments(attachments);
       }
+      if (m.has("headers")) {
+        final Map<String, String> headers = new LinkedHashMap<>();
+        m.get("headers").forEach(h -> headers.put(h.get("name").asText(), h.get("value").asText()));
+        mail = mail.withHeaders(headers);
+      }
 
       new SmtpMailer(config, new TemplateRenderer((id, locale) -> Optional.of(template)))
           .send(mail);

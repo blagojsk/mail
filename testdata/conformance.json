@@ -1,5 +1,5 @@
 {
-  "description": "Cases the Java and the Go library must answer identically. Read by java/mail-core ConformanceTest and by golang/mail's conformance tests. Add a case here, never in one language only.",
+  "description": "Cases the Java and the Go library must answer identically. Read by java/mail-core ConformanceTest and by golang/mail's conformance tests. Add a case here, never in one language only. \"headers\" holds the extra header fields refused or accepted at construction.",
 
   "languageTags": [
     { "input": "mk", "expected": "mk" },
@@ -129,6 +129,46 @@
     }
   ],
 
+  "headers": [
+    { "name": "blank name", "fields": [{ "name": "", "value": "v" }], "refused": true },
+    { "name": "space in name", "fields": [{ "name": "X Y", "value": "v" }], "refused": true },
+    { "name": "colon in name", "fields": [{ "name": "X:", "value": "v" }], "refused": true },
+    { "name": "control in name", "fields": [{ "name": "X\r\nBcc", "value": "v" }], "refused": true },
+    { "name": "non-ASCII name", "fields": [{ "name": "X-é", "value": "v" }], "refused": true },
+    { "name": "blank value", "fields": [{ "name": "X-A", "value": "   " }], "refused": true },
+    { "name": "empty value", "fields": [{ "name": "X-A", "value": "" }], "refused": true },
+    { "name": "CRLF injection", "fields": [{ "name": "X-A", "value": "v\r\nBcc: x@evil.example" }], "refused": true },
+    { "name": "body injection", "fields": [{ "name": "X-A", "value": "v\r\n\r\nbody" }], "refused": true },
+    { "name": "bare LF", "fields": [{ "name": "X-A", "value": "a\nb" }], "refused": true },
+    { "name": "bare CR", "fields": [{ "name": "X-A", "value": "a\rb" }], "refused": true },
+    { "name": "tab", "fields": [{ "name": "X-A", "value": "a\tb" }], "refused": true },
+    { "name": "NUL", "fields": [{ "name": "X-A", "value": "a\u0000b" }], "refused": true },
+    { "name": "DEL", "fields": [{ "name": "X-A", "value": "ab" }], "refused": true },
+    { "name": "non-ASCII value", "fields": [{ "name": "X-A", "value": "é" }], "refused": true },
+    { "name": "From", "fields": [{ "name": "From", "value": "a@b.test" }], "refused": true },
+    { "name": "To", "fields": [{ "name": "tO", "value": "a@b.test" }], "refused": true },
+    { "name": "Cc", "fields": [{ "name": "CC", "value": "a@b.test" }], "refused": true },
+    { "name": "Bcc", "fields": [{ "name": "bcc", "value": "a@b.test" }], "refused": true },
+    { "name": "Sender", "fields": [{ "name": "Sender", "value": "a@b.test" }], "refused": true },
+    { "name": "Reply-To", "fields": [{ "name": "reply-to", "value": "a@b.test" }], "refused": true },
+    { "name": "Subject", "fields": [{ "name": "SUBJECT", "value": "s" }], "refused": true },
+    { "name": "Date", "fields": [{ "name": "Date", "value": "d" }], "refused": true },
+    { "name": "Message-ID", "fields": [{ "name": "message-id", "value": "<a@b>" }], "refused": true },
+    { "name": "MIME-Version", "fields": [{ "name": "mime-version", "value": "1.0" }], "refused": true },
+    { "name": "Content-Type", "fields": [{ "name": "Content-Type", "value": "text/html" }], "refused": true },
+    { "name": "any Content-*", "fields": [{ "name": "content-x", "value": "v" }], "refused": true },
+    { "name": "a word too long to fold", "fields": [{ "name": "X-A", "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }], "refused": true },
+    { "name": "spaces too long to fold", "fields": [{ "name": "X-A", "value": "a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      b" }], "refused": true },
+    { "name": "trailing spaces do not fold", "fields": [{ "name": "X-A", "value": "a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     " }], "refused": true },
+    { "name": "name too long for a line", "fields": [{ "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "value": "v" }], "refused": true },
+    { "name": "a name repeated ignoring case", "fields": [{ "name": "X-A", "value": "1" }, { "name": "x-a", "value": "2" }], "refused": true },
+    { "name": "a word that fills a line", "fields": [{ "name": "X-A", "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }], "refused": false },
+    { "name": "a long word after a short one", "fields": [{ "name": "X-A", "value": "word aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }], "refused": false },
+    { "name": "the longest name", "fields": [{ "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "value": "v" }], "refused": false },
+    { "name": "every name character that is not a letter or digit", "fields": [{ "name": "!#$%&'*+-.^_`{|}~", "value": "v" }], "refused": false },
+    { "name": "Contents is not Content-*", "fields": [{ "name": "Contents", "value": "v" }], "refused": false }
+  ],
+
   "brevo": [
     {
       "name": "plain",
@@ -176,6 +216,33 @@
         ]
       },
       "expectedBody": "{\"sender\":{\"email\":\"sender@example.com\"},\"to\":[{\"email\":\"to@example.com\"}],\"subject\":\"Hi\",\"textContent\":\"Body\",\"attachment\":[{\"name\":\"one.pdf\",\"content\":\"AQ==\"},{\"name\":\"два.csv\",\"content\":\"Ag==\"}]}"
+    },
+    {
+      "name": "the RFC 2369 and RFC 8058 unsubscribe headers",
+      "config": { "apiKey": "key-1", "senderEmail": "sender@example.com" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": {
+        "recipient": "to@example.com", "locale": "en", "variables": {},
+        "headers": [
+          { "name": "List-Unsubscribe", "value": "<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>" },
+          { "name": "List-Unsubscribe-Post", "value": "List-Unsubscribe=One-Click" }
+        ]
+      },
+      "expectedBody": "{\"sender\":{\"email\":\"sender@example.com\"},\"to\":[{\"email\":\"to@example.com\"}],\"subject\":\"Hi\",\"textContent\":\"Body\",\"headers\":{\"List-Unsubscribe\":\"<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>\",\"List-Unsubscribe-Post\":\"List-Unsubscribe=One-Click\"}}"
+    },
+    {
+      "name": "an attachment and extra headers, in that order",
+      "config": { "apiKey": "key-1", "senderEmail": "sender@example.com" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": {
+        "recipient": "to@example.com", "locale": "en", "variables": {},
+        "attachments": [ { "filename": "invoice.pdf", "contentType": "application/pdf", "contentBase64": "JVBERi0xLjc=" } ],
+        "headers": [
+          { "name": "List-Unsubscribe", "value": "<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>" },
+          { "name": "List-Unsubscribe-Post", "value": "List-Unsubscribe=One-Click" }
+        ]
+      },
+      "expectedBody": "{\"sender\":{\"email\":\"sender@example.com\"},\"to\":[{\"email\":\"to@example.com\"}],\"subject\":\"Hi\",\"textContent\":\"Body\",\"attachment\":[{\"name\":\"invoice.pdf\",\"content\":\"JVBERi0xLjc=\"}],\"headers\":{\"List-Unsubscribe\":\"<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>\",\"List-Unsubscribe-Post\":\"List-Unsubscribe=One-Click\"}}"
     }
   ],
 
@@ -220,6 +287,33 @@
         "replyTo": "personal@example.com", "sender": { "email": "org@example.com" }
       },
       "expectedBody": "{\"from\":\"org@example.com\",\"to\":[\"to@example.com\"],\"reply_to\":\"personal@example.com\",\"subject\":\"Hi\",\"text\":\"Body\"}"
+    },
+    {
+      "name": "the RFC 2369 and RFC 8058 unsubscribe headers",
+      "config": { "apiKey": "key-1", "senderEmail": "billing@org.example" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": {
+        "recipient": "to@example.com", "locale": "en", "variables": {},
+        "headers": [
+          { "name": "List-Unsubscribe", "value": "<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>" },
+          { "name": "List-Unsubscribe-Post", "value": "List-Unsubscribe=One-Click" }
+        ]
+      },
+      "expectedBody": "{\"from\":\"billing@org.example\",\"to\":[\"to@example.com\"],\"subject\":\"Hi\",\"text\":\"Body\",\"headers\":{\"List-Unsubscribe\":\"<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>\",\"List-Unsubscribe-Post\":\"List-Unsubscribe=One-Click\"}}"
+    },
+    {
+      "name": "an attachment and extra headers, in that order",
+      "config": { "apiKey": "key-1", "senderEmail": "billing@org.example" },
+      "template": { "subject": "Hi", "body": "Body" },
+      "mail": {
+        "recipient": "to@example.com", "locale": "en", "variables": {},
+        "attachments": [ { "filename": "invoice.pdf", "contentType": "application/pdf", "contentBase64": "JVBERi0xLjc=" } ],
+        "headers": [
+          { "name": "List-Unsubscribe", "value": "<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>" },
+          { "name": "List-Unsubscribe-Post", "value": "List-Unsubscribe=One-Click" }
+        ]
+      },
+      "expectedBody": "{\"from\":\"billing@org.example\",\"to\":[\"to@example.com\"],\"subject\":\"Hi\",\"text\":\"Body\",\"attachments\":[{\"filename\":\"invoice.pdf\",\"content\":\"JVBERi0xLjc=\"}],\"headers\":{\"List-Unsubscribe\":\"<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>\",\"List-Unsubscribe-Post\":\"List-Unsubscribe=One-Click\"}}"
     }
   ],
 
@@ -649,6 +743,89 @@
         "Content-Transfer-Encoding: 7bit",
         "",
         "Body",
+        ""
+      ]
+    },
+    {
+      "name": "the RFC 2369 and RFC 8058 unsubscribe headers",
+      "config": {
+        "from": "from@example.com"
+      },
+      "template": {
+        "subject": "Hi",
+        "body": "Body"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "en",
+        "variables": {},
+        "headers": [
+          { "name": "List-Unsubscribe", "value": "<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>" },
+          { "name": "List-Unsubscribe-Post", "value": "List-Unsubscribe=One-Click" }
+        ]
+      },
+      "expectedData": [
+        "From: from@example.com",
+        "To: to@example.com",
+        "Subject: Hi",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "List-Unsubscribe: <mailto:listrequest@example.com?subject=unsubscribe>,",
+        " <https://example.com/unsubscribe.html?opaque=123456789>",
+        "List-Unsubscribe-Post: List-Unsubscribe=One-Click",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: 7bit",
+        "",
+        "Body",
+        ""
+      ]
+    },
+    {
+      "name": "extra headers stand before a multipart Content-Type",
+      "config": {
+        "from": "from@example.com"
+      },
+      "template": {
+        "subject": "Hi",
+        "body": "Body"
+      },
+      "mail": {
+        "recipient": "to@example.com",
+        "locale": "en",
+        "variables": {},
+        "attachments": [ { "filename": "invoice.pdf", "contentType": "application/pdf", "contentBase64": "JVBERi0xLjc=" } ],
+        "headers": [
+          { "name": "List-Unsubscribe", "value": "<mailto:listrequest@example.com?subject=unsubscribe>, <https://example.com/unsubscribe.html?opaque=123456789>" },
+          { "name": "List-Unsubscribe-Post", "value": "List-Unsubscribe=One-Click" }
+        ]
+      },
+      "expectedData": [
+        "From: from@example.com",
+        "To: to@example.com",
+        "Subject: Hi",
+        "Message-ID: <MESSAGE-ID@example.com>",
+        "Date: DATE",
+        "MIME-Version: 1.0",
+        "List-Unsubscribe: <mailto:listrequest@example.com?subject=unsubscribe>,",
+        " <https://example.com/unsubscribe.html?opaque=123456789>",
+        "List-Unsubscribe-Post: List-Unsubscribe=One-Click",
+        "Content-Type: multipart/mixed;",
+        " boundary=BOUNDARY-1",
+        "",
+        "--BOUNDARY-1",
+        "Content-Transfer-Encoding: 7bit",
+        "Content-Type: text/plain; charset=UTF-8",
+        "",
+        "Body",
+        "--BOUNDARY-1",
+        "Content-Disposition: attachment; filename=invoice.pdf",
+        "Content-Transfer-Encoding: base64",
+        "Content-Type: application/pdf; name=invoice.pdf",
+        "",
+        "JVBERi0xLjc=",
+        "",
+        "--BOUNDARY-1--",
         ""
       ]
     }

@@ -94,7 +94,8 @@ public final class TemplateRenderer {
         htmlBody,
         mail.replyTo(),
         mail.sender(),
-        mail.attachments());
+        mail.attachments(),
+        mail.headers());
   }
 
   /**
