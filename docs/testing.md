@@ -9,7 +9,12 @@ Testing covers the per-module coverage gates, their bundles, and which fake tran
 ### Requirement: Each tier runs against a fake transport, never a live provider
 The two API mailers SHALL be tested against WireMock, the SMTP mailer SHALL be tested against an in-process
 GreenMail server, and the autoconfiguration SHALL be tested against `ApplicationContextRunner`. No test SHALL reach
-a live provider.
+a live provider. Every fake server, and every port a test needs closed, SHALL be bound to a loopback address.
+
+#### Scenario: Another program holds a port on 127.0.0.1
+- **WHEN** a test starts a fake server while another program listens on `127.0.0.1`
+- **THEN** the server gets a port of its own, since one bound to every address may share that program's port
+- **AND** no other program answers the test's request
 
 #### Scenario: API mailers are tested against WireMock
 - **WHEN** `BrevoApiMailer` or `ResendApiMailer` is tested
