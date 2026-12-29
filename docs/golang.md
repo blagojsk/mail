@@ -51,13 +51,14 @@ A constructor that refuses its input SHALL return an error matching `mail.ErrInv
 
 ### Requirement: The Go module behaves as the Java library does, except where recorded
 The Go module SHALL answer identically to the Java library for the vectors in `testdata/conformance.json` (language
-tags, HTML and JSON escaping, rendering, the exact Brevo and Resend request bodies) and carry over the `contract`,
-`rendering` and `transports` requirements, except where the scenarios below record a difference. `Send` SHALL take a
-`context.Context`, and a cancelled one SHALL surface as a `*TransportError` wrapping the context error.
+tags, HTML and JSON escaping, rendering, extra-header refusals, the exact Brevo and Resend request bodies) and carry
+over the `contract`, `rendering` and `transports` requirements, except where the scenarios below record a difference.
+`Send` SHALL take a `context.Context`, and a cancelled one SHALL surface as a `*TransportError` wrapping the context
+error.
 
 #### Scenario: The shared vectors are answered the same
 - **WHEN** the conformance vectors are run
-- **THEN** every language tag, escape, rendering and request body equals the vector's expected value
+- **THEN** every language tag, escape, rendering, header refusal and request body equals the vector's expected value
 
 #### Scenario: A malformed tail on a language tag is refused
 - **WHEN** `NewMail` is given `en-US-` followed by a malformed subtag
@@ -83,6 +84,11 @@ tags, HTML and JSON escaping, rendering, the exact Brevo and Resend request bodi
 - **WHEN** an SMTP mailer verifies a server certificate, or the server offers DIGEST-MD5, NTLM or XOAUTH2 only
 - **THEN** the host name is verified, `smtp.WithTLSConfig` supplies a private CA, and authentication is refused for
   those three mechanisms
+
+#### Scenario: Extra headers are a slice
+- **WHEN** a mail is given extra headers
+- **THEN** they are `[]Header`, built by `NewHeader`, where Java takes a `Map<String, String>`, since a Go map has no
+  order; `WithHeaders`, on `Mail` and on `RenderedMail`, refuses a zero `Header` and a repeated name
 
 ### Requirement: SMTP keeps the wire facts of the Java mailer
 `smtp.Mailer` SHALL write `From` as the mail's `Sender` else the config's From, keep the envelope sender as the config's

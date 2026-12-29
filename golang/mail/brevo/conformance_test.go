@@ -44,6 +44,9 @@ func TestConformance(t *testing.T) {
 				}
 				msg = msg.WithAttachments(attachments)
 			}
+			if len(tc.Mail.Headers) > 0 {
+				msg = mailtest.WithHeaders(t, msg, tc.Mail.Headers)
+			}
 			renderer := mailtest.RendererFor(t, "case", msg.Locale(), tc.Template.Build(t))
 			mailer := newMailer(t, config, renderer)
 

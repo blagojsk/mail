@@ -9,7 +9,12 @@ Testing covers the per-module coverage gates, their bundles, and which fake tran
 ### Requirement: Each tier runs against a fake transport, never a live provider
 The two API mailers SHALL be tested against WireMock, the SMTP mailer SHALL be tested against an in-process
 GreenMail server, and the autoconfiguration SHALL be tested against `ApplicationContextRunner`. No test SHALL reach
-a live provider.
+a live provider. Every fake server, and every port a test needs closed, SHALL be bound to a loopback address.
+
+#### Scenario: Another program holds a port on 127.0.0.1
+- **WHEN** a test starts a fake server while another program listens on `127.0.0.1`
+- **THEN** the server gets a port of its own, since one bound to every address may share that program's port
+- **AND** no other program answers the test's request
 
 #### Scenario: API mailers are tested against WireMock
 - **WHEN** `BrevoApiMailer` or `ResendApiMailer` is tested
@@ -75,9 +80,10 @@ of the module: the `spring` packages are inside the gate, since unreachable code
 
 ### Requirement: Both suites read the same fixtures, and the SMTP wire is asserted
 `testdata/conformance.json` at the repository root SHALL be read by the Go and the Java suites, and SHALL hold the
-language-tag, escape, rendering, Brevo body, Resend body and SMTP DATA vectors. The SMTP DATA SHALL be compared after
-normalising only the Message-ID, the Date and the multipart boundaries; every other byte SHALL be identical. The SMTP
-mailer SHALL be tested against an in-process server that records the exchange, never a live relay.
+language-tag, escape, rendering, extra-header refusal, Brevo body, Resend body and SMTP DATA vectors. The SMTP DATA
+SHALL be compared after normalising only the Message-ID, the Date and the multipart boundaries; every other byte SHALL
+be identical. The SMTP mailer SHALL be tested against an in-process server that records the exchange, never a live
+relay.
 
 #### Scenario: A shared SMTP case
 - **WHEN** a case of the `smtp` section is sent by the Go mailer and by the Java mailer to an in-process server
