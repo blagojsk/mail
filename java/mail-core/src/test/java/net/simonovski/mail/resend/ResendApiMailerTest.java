@@ -15,6 +15,7 @@ import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -48,7 +49,7 @@ class ResendApiMailerTest {
   @RegisterExtension
   private final WireMockExtension resend =
       WireMockExtension.newInstance()
-          .options(WireMockConfiguration.options().dynamicPort())
+          .options(WireMockConfiguration.options().dynamicPort().bindAddress("127.0.0.1"))
           .build();
 
   private final ObjectMapper mapper = new ObjectMapper();
@@ -336,7 +337,7 @@ class ResendApiMailerTest {
   @Test
   void aConnectionFailureBecomesATransportExceptionWithACause() throws Exception {
     final int deadPort;
-    try (ServerSocket socket = new ServerSocket(0)) {
+    try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
       deadPort = socket.getLocalPort();
     }
     final ResendConfig config =

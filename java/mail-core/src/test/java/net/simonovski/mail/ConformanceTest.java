@@ -39,7 +39,7 @@ class ConformanceTest {
   @RegisterExtension
   private final WireMockExtension server =
       WireMockExtension.newInstance()
-          .options(WireMockConfiguration.options().dynamicPort())
+          .options(WireMockConfiguration.options().dynamicPort().bindAddress("127.0.0.1"))
           .build();
 
   private static JsonNode load() {
